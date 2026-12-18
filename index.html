@@ -52,7 +52,7 @@ let auth = null, db = null, currentUser = null, unsubSnapshot = null;
 let syncStatus = "offline", lastSyncError = "";
 
 try {
-  if (firebaseConfig.apiKey) {
+  if (typeof firebase !== "undefined" && firebaseConfig.apiKey) {
     firebase.initializeApp(firebaseConfig);
     auth = firebase.auth();
     db = firebase.firestore();
@@ -232,6 +232,11 @@ function saveLocal(){
 
 function saveCloud(){
   if(!currentUser || !db) return;
+  if(!navigator.onLine){
+    syncStatus = "offline";
+    updateSyncBadge();
+    return;
+  }
   S = normalize(S);
   var key = S.updatedAt + ":" + stateKey(S);
   if(key === lastPushedKey){
@@ -293,7 +298,9 @@ function applyTheme(){
 function updateSyncBadge(){
   var el = $("#sync-indicator");
   if(!el) return;
-  if(!currentUser){
+  if(!navigator.onLine){
+    el.innerHTML = '<span class="sync-dot"></span> Offline (local)';
+  } else if(!currentUser){
     el.innerHTML = '<span class="sync-dot"></span> Local only';
   } else if(syncStatus === "syncing"){
     el.innerHTML = '<span class="sync-dot syncing"></span> Syncing...';
@@ -558,7 +565,9 @@ function vDe(){
 function vSe(){
   var authHtml = '';
   if (!auth) {
-    authHtml = '<p class="err">Firebase is not configured yet.</p>';
+    authHtml = !navigator.onLine
+      ? '<p class="mu">Offline mode — your changes are saved locally on this device and will sync once you are back online.</p>'
+      : '<p class="err">Firebase is not configured yet.</p>';
   } else if (currentUser) {
     var statusText = syncStatus === "synced" ? "Cloud synced ✓" : syncStatus === "syncing" ? "Syncing in progress…" : "Offline / Unreachable";
     var dotClass = syncStatus === "synced" ? "on" : syncStatus === "syncing" ? "syncing" : "";
@@ -1362,6 +1371,26 @@ gen();
 saveLocal();
 render();
 initAuth();
+
+window.addEventListener("online", function(){
+  if(currentUser) saveCloud();
+  else updateSyncBadge();
+  if(V.view === "set") render();
+});
+
+window.addEventListener("offline", function(){
+  syncStatus = "offline";
+  updateSyncBadge();
+  if(V.view === "set") render();
+});
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function(err){
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
 
 })();
 </script>
