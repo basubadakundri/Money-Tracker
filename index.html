@@ -490,8 +490,12 @@ function txList(){
 }
 
 function vTx(){
-  var all = Object.keys(CATS.expense).concat(Object.keys(CATS.income).filter(function(c){ return !CATS.expense[c]; }));
-  return '<div class="card"><div class="tb"><input id="q" type="search" placeholder="Search notes, categories, UPI..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select><select id="fc" aria-label="Category"><option value="all">All categories</option>'+all.map(function(c){ return'<option'+(V.fc===c?" selected":"")+'>'+c+'</option>'; }).join("")+'</select></div><div id="txl">'+txList()+'</div></div>'+
+  var used = {};
+  inM(V.month).forEach(function(x){ if(V.ft==="all"||x.type===V.ft) used[x.cat]=1; });
+  var order = Object.keys(CATS.expense).concat(Object.keys(CATS.income).filter(function(c){ return !CATS.expense[c]; }));
+  var all = order.filter(function(c){ return used[c]; }).concat(Object.keys(used).filter(function(c){ return order.indexOf(c)===-1; }).sort());
+  if(V.fc!=="all" && all.indexOf(V.fc)===-1) V.fc="all";
+  return '<div class="card"><div class="tb"><input id="q" type="search" placeholder="Search notes, categories, UPI..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select><select id="fc" aria-label="Category"><option value="all">All categories</option>'+all.map(function(c){ return'<option value="'+e(c)+'"'+(V.fc===c?" selected":"")+'>'+e(c)+'</option>'; }).join("")+'</select></div><div id="txl">'+txList()+'</div></div>'+
   (S.rules.length?'<div class="card"><h2>Recurring</h2>'+S.rules.map(function(r){ return'<div class="li"><span class="ic '+r.type+'">'+icon(r.type,r.cat)+'</span><div class="mt"><b>'+e(r.note||r.cat)+'</b><small>Monthly on day '+r.day+'</small></div><span class="am '+r.type+'">'+$m(r.amt)+'</span><button class="ib" data-act="delr" data-id="'+r.id+'" aria-label="Stop repeating">✕</button></div>'; }).join("")+'</div>':'');
 }
 
@@ -1182,7 +1186,8 @@ function resetChart(){
 document.addEventListener("input",function(ev){ if(ev.target.id==="q"){ V.q = ev.target.value; $("#txl").innerHTML = txList(); } });
 document.addEventListener("change",function(ev){
   var t = ev.target;
-  if(t.id==="ft"||t.id==="fc"){ V[t.id] = t.value; $("#txl").innerHTML = txList(); }
+  if(t.id==="ft"){ V.ft = t.value; V.fc = "all"; render(); }
+  else if(t.id==="fc"){ V.fc = t.value; $("#txl").innerHTML = txList(); }
   else if(t.id==="cur"){ S.cur = t.value; mk(); persist(); }
   else if(t.id==="theme-select"){
     S.theme = t.value;
