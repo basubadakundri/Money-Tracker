@@ -1,9 +1,9 @@
-const CACHE_NAME = "ledger-offline-v1";
+const CACHE_NAME = "ledger-offline-v2";
 
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css",
+  "./style.css?v=test2-2",
   "./manifest.json",
   "./favicon.png",
   "./apple-touch-icon.png",

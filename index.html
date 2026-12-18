@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=test2-2">
 
 <!-- Firebase Libraries (Compat SDK) -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -998,9 +998,13 @@ function openGSelect(gs){
   closeGSelects();
   pop.innerHTML = '<div class="gselect-menu" role="listbox" aria-label="'+e(gs.dataset.label||"Select")+'" data-for="'+e(gs.id)+'">'+tpl.innerHTML+'</div>';
   pop.hidden = false;
+  pop.style.position = "fixed";
+  pop.style.inset = "0";
+  pop.style.zIndex = "65";
   gs.classList.add("open");
   btn.setAttribute("aria-expanded", "true");
   var menu = pop.querySelector(".gselect-menu"), r = btn.getBoundingClientRect();
+  menu.style.position = "fixed";
   var vw = window.innerWidth, vh = window.innerHeight, pad = 14;
   menu.style.maxHeight = (vh - pad * 2) + "px";
   menu.style.minWidth = Math.min(Math.max(r.width, 165), vw - pad * 2) + "px";
