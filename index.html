@@ -558,6 +558,7 @@ function vDe(){
           (d.note?'<div style="max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>Note</span><b>'+e(d.note)+'</b></div>':'')+
         '</div>'+
         '<div class="wallet-actions">'+
+          '<button class="chip" data-act="dhist" data-id="'+d.id+'">History</button>'+
           '<button class="chip" data-act="dadd" data-id="'+d.id+'">+ Add amount</button>'+
           (r>0?'<button class="chip" data-act="dpay" data-id="'+d.id+'">'+(own?"Record Payment":"Record Repayment")+'</button>':"")+
         '</div>'+
@@ -1019,6 +1020,50 @@ function topupModal(id){
     }, "Add amount");
 }
 
+function debtLedger(d){
+  var own = d.kind==="owe", adds = Array.isArray(d.adds)?d.adds:[], pays = Array.isArray(d.pays)?d.pays:[];
+  var r2 = function(n){ return Math.round(n*100)/100; };
+  var sumAdds = r2(adds.reduce(function(t,x){ return t+(+x.amt||0); },0));
+  var opening = r2((+d.amt||0) - sumAdds);
+  var rows = [], seq = 0;
+  if(opening > 0) rows.push({ date:(typeof d.date==="string"?d.date:""), label:own?"Borrowed":"Lent", note:d.note||"", delta:opening, seq:seq++ });
+  var principal = r2(pays.reduce(function(t,x){ return t+Math.max(0,(+x.amt||0)-(+x.int||0)); },0));
+  var earlier = r2((+d.paid||0) - principal);
+  if(earlier > 0) rows.push({ date:"", label:own?"Earlier repaid":"Earlier received", note:"Before history tracking", delta:-earlier, seq:seq++ });
+  adds.forEach(function(x){ if(+x.amt>0) rows.push({ date:x.date||"", label:own?"Borrowed more":"Lent more", note:x.note||"", delta:r2(+x.amt), seq:seq++ }); });
+  pays.forEach(function(x){
+    var pr = r2(Math.max(0,(+x.amt||0)-(+x.int||0)));
+    if(pr>0 || +x.amt>0) rows.push({ date:x.date||"", label:own?"Repaid":"Received back", note:(x.note||"")+(+x.int>0?((x.note?" · ":"")+"incl. interest"):""), delta:-pr, seq:seq++ });
+  });
+  rows.sort(function(a,b){
+    if(!a.date && !b.date) return a.seq-b.seq;
+    if(!a.date) return -1;
+    if(!b.date) return 1;
+    return a.date<b.date?-1:a.date>b.date?1:a.seq-b.seq;
+  });
+  var bal = 0;
+  rows.forEach(function(x){ bal = r2(bal + x.delta); x.balance = bal; });
+  var target = rem(d), diff = r2(target - bal);
+  if(Math.abs(diff) > 0.004){
+    rows.push({ date:"", label:"Adjustment", note:"Total edited", delta:diff, balance:target, seq:seq++ });
+  }
+  return rows;
+}
+
+function historyModal(id){
+  var d = S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  var own = d.kind==="owe", r = rem(d), rows = debtLedger(d);
+  var fdate = function(x){ return x ? new Date(x+"T00:00:00").toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"}) : "—"; };
+  var body = '<p class="mu" style="margin:0 0 10px">'+(own?"You owe ":"Owed to you by ")+e(d.who)+' · <b>'+$m(r)+' left</b> of '+$m(d.amt)+(r<=0?' · Settled ✓':'')+'</p>'+
+    (rows.length ? '<div class="ledger">'+rows.map(function(x){
+      return '<div class="ledger-row"><div class="ledger-main"><b>'+e(x.label)+'</b><small>'+fdate(x.date)+(x.note?' · '+e(x.note):'')+'</small></div>'+
+        '<div class="ledger-amt '+((x.delta>=0)===own?"plus":"minus")+'">'+(x.delta>=0?"+":"−")+$m(Math.abs(x.delta))+'<small>Left '+$m(x.balance)+'</small></div></div>';
+    }).join("")+'</div>' : '<p class="mu">No history yet.</p>');
+  haptic("medium");
+  $("#m").innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="History — '+e(d.who)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>History — '+e(d.who)+'</h2>'+body+'<div class="row"><button class="btn" data-act="close">Close</button></div></div>';
+  $("#m").hidden = false;
+}
+
 function exportCSV(){
   if(!S.tx.length){ toast("No transactions to export"); return; }
   var rows = ["Date,Type,Category,Mode,Amount,Note"];
@@ -1084,6 +1129,7 @@ document.addEventListener("click",function(ev){
   else if(a==="dedit") debtModal(id);
   else if(a==="dpay") payModal(id);
   else if(a==="dadd") topupModal(id);
+  else if(a==="dhist") historyModal(id);
   else if(a==="ddel"){ if(confirm("Delete this loan entry?")){ S.debts = S.debts.filter(function(x){ return x.id!=id; }); persist(); } }
   else if(a==="close") closeM();
   else if(a==="mtype"){

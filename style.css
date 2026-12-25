@@ -992,3 +992,14 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 @supports not (backdrop-filter: blur(1px)) {
   .card, .mn, .sheet, #nav, .user-card { background: var(--sf2); }
 }
+
+/* Debt per-person ledger history */
+.ledger { display:flex; flex-direction:column; max-height:52vh; overflow-y:auto; margin:0 -4px; padding:0 4px; }
+.ledger-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 2px; border-bottom:1px solid var(--ln-sub, rgba(127,127,127,0.18)); }
+.ledger-row:last-child { border-bottom:0; }
+.ledger-main { min-width:0; }
+.ledger-main b { display:block; font-size:0.9rem; line-height:1.25; }
+.ledger-main small, .ledger-amt small { display:block; font-size:0.72rem; opacity:0.68; margin-top:1px; }
+.ledger-amt { text-align:right; font-weight:800; font-size:0.92rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ledger-amt.plus { color:var(--ex, #e5484d); }
+.ledger-amt.minus { color:var(--in, #0f9d76); }
