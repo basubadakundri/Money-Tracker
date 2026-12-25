@@ -177,6 +177,11 @@ function normalize(raw){
       if(!p || !(num(p.amt)>0) || typeof p.date!=="string") return;
       pays.push({ date: p.date.slice(0,10), amt: num(p.amt), int: Math.max(0, num(p.int)) });
     });
+    var adds = [];
+    (Array.isArray(d.adds) ? d.adds : []).forEach(function(p){
+      if(!p || !(num(p.amt)>0) || typeof p.date!=="string") return;
+      adds.push({ date: p.date.slice(0,10), amt: num(p.amt), note: cleanStr(p.note||"", 60) });
+    });
     debts.push({
       id: d.id!=null ? d.id : uid(),
       kind: d.kind==="lent" ? "lent" : "owe",
@@ -188,7 +193,8 @@ function normalize(raw){
       due: typeof d.due==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d.due) ? d.due : "",
       note: cleanStr(d.note||"", 60),
       paid: Math.max(0, num(d.paid)),
-      pays: pays
+      pays: pays,
+      adds: adds
     });
   });
 
@@ -525,7 +531,6 @@ function vDe(){
   var card = function(d){
     if(!Array.isArray(d.pays)) d.pays = [];
     var r = rem(d), pc = d.amt ? Math.min(100, d.paid/d.amt*100) : 0, od = d.due && r>0 && d.due<t, own = d.kind==="owe";
-    var last4 = String(Math.abs(+d.id||0)).slice(-4).padStart(4, "0");
     return '<div class="wallet-card '+(own?"owe":"lent")+'" data-wid="'+d.id+'">'+
       '<div class="wallet-card-header">'+
         '<div class="wallet-chip-group">'+
@@ -540,19 +545,23 @@ function vDe(){
         '</div>'+
       '</div>'+
       '<div class="wallet-card-body">'+
-        '<div class="wallet-masked-num">•••• •••• •••• '+last4+'</div>'+
         '<div class="wallet-balance">'+$m(r)+' <small>left of '+$m(d.amt)+'</small></div>'+
-        '<div class="tr" style="background:rgba(255,255,255,0.18);margin:10px 0 6px">'+
+        '<div class="tr" style="background:rgba(255,255,255,0.18);margin:6px 0 2px">'+
           '<div class="fl" style="width:'+pc+'%;background:'+(own?"linear-gradient(90deg, #60a5fa, #818cf8)":"linear-gradient(90deg, #34d399, #10b981)")+'"></div>'+
         '</div>'+
       '</div>'+
       '<div class="wallet-card-footer">'+
         '<div class="wallet-meta">'+
           '<div><span>Rate</span><b>'+(d.rate?d.rate+'% APR':'0%')+'</b></div>'+
-          (d.emi?'<div><span>Monthly EMI</span><b>'+$m(d.emi)+'</b></div>':(d.due?'<div><span>Next Due</span><b>'+fd(d.due)+'</b></div>':'<div><span>History</span><b>'+d.pays.length+(d.pays.length===1?' payment':' payments')+'</b></div>'))+
+          (d.emi?'<div><span>Monthly EMI</span><b>'+$m(d.emi)+'</b></div>':(d.due?'<div><span>Next Due</span><b>'+fd(d.due)+'</b></div>':''))+
+          '<div><span>History</span><b>'+((d.adds?d.adds.length:0)+d.pays.length)+' entries</b></div>'+
           (d.note?'<div style="max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>Note</span><b>'+e(d.note)+'</b></div>':'')+
         '</div>'+
-        (r>0?'<button class="chip" data-act="dpay" data-id="'+d.id+'" style="margin-left:auto;background:rgba(255,255,255,0.22);color:inherit;border-color:rgba(255,255,255,0.4)">'+(own?"Record Payment":"Record Repayment")+'</button>':"")+
+        '<div class="wallet-actions">'+
+          '<button class="chip" data-act="dhist" data-id="'+d.id+'">History</button>'+
+          '<button class="chip" data-act="dadd" data-id="'+d.id+'">+ Add amount</button>'+
+          (r>0?'<button class="chip" data-act="dpay" data-id="'+d.id+'">'+(own?"Record Payment":"Record Repayment")+'</button>':"")+
+        '</div>'+
       '</div>'+
     '</div>';
   };
@@ -967,7 +976,7 @@ function debtModal(id){
       var r = rt/1200, emi = n ? Math.round((r?a*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):a/n)*100)/100 : 0;
       var o = { kind:$("#dk").value, who:w, amt:a, rate:rt, term:n, emi:emi, due:$("#dd").value, note:$("#dn").value.trim() };
       if(id) Object.assign(d,o);
-      else S.debts.push(Object.assign(o,{ id:uid(), paid:0, pays:[] }));
+      else S.debts.push(Object.assign(o,{ id:uid(), paid:0, pays:[], adds:[] }));
       persist();
     }
   );
@@ -989,6 +998,70 @@ function payModal(id){
       if(sd) confetti();
     }
   );
+}
+
+function topupModal(id){
+  var d = S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  var own = d.kind==="owe";
+  modal("Add amount \u2014 "+e(d.who),
+    '<p class="mu" style="margin:0 0 10px">'+(own?"Borrowing more from ":"Lending more to ")+e(d.who)+'. Current left: <b>'+$m(rem(d))+'</b> of '+$m(d.amt)+'.</p>'+
+    '<label>Amount to add<input id="ta" type="number" min="1" step="0.01" placeholder="e.g. 500"></label>'+
+    '<label>Date<input id="td2" type="date" value="'+td()+'"></label>'+
+    '<label>Note (optional)<input id="tn" maxlength="60" placeholder="e.g. For groceries"></label><p class="err" id="er"></p>',
+    function(){
+      var a = parseFloat($("#ta").value), dt = $("#td2").value;
+      if(!(a>0) || !dt){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
+      a = Math.round(a*100)/100;
+      if(!Array.isArray(d.adds)) d.adds = [];
+      d.amt = Math.round((d.amt + a)*100)/100;
+      d.adds.push({ date:dt, amt:a, note:$("#tn").value.trim() });
+      if(d.emi && d.term){ var r2 = d.rate/1200, bal = rem(d); d.emi = Math.round((r2?bal*r2*Math.pow(1+r2,d.term)/(Math.pow(1+r2,d.term)-1):bal/d.term)*100)/100; }
+      persist("Amount added \u2014 now "+$m(rem(d))+" left");
+    }, "Add amount");
+}
+
+function debtLedger(d){
+  var own = d.kind==="owe", adds = Array.isArray(d.adds)?d.adds:[], pays = Array.isArray(d.pays)?d.pays:[];
+  var r2 = function(n){ return Math.round(n*100)/100; };
+  var sumAdds = r2(adds.reduce(function(t,x){ return t+(+x.amt||0); },0));
+  var opening = r2((+d.amt||0) - sumAdds);
+  var rows = [], seq = 0;
+  if(opening > 0) rows.push({ date:(typeof d.date==="string"?d.date:""), label:own?"Borrowed":"Lent", note:d.note||"", delta:opening, seq:seq++ });
+  var principal = r2(pays.reduce(function(t,x){ return t+Math.max(0,(+x.amt||0)-(+x.int||0)); },0));
+  var earlier = r2((+d.paid||0) - principal);
+  if(earlier > 0) rows.push({ date:"", label:own?"Earlier repaid":"Earlier received", note:"Before history tracking", delta:-earlier, seq:seq++ });
+  adds.forEach(function(x){ if(+x.amt>0) rows.push({ date:x.date||"", label:own?"Borrowed more":"Lent more", note:x.note||"", delta:r2(+x.amt), seq:seq++ }); });
+  pays.forEach(function(x){
+    var pr = r2(Math.max(0,(+x.amt||0)-(+x.int||0)));
+    if(pr>0 || +x.amt>0) rows.push({ date:x.date||"", label:own?"Repaid":"Received back", note:(x.note||"")+(+x.int>0?((x.note?" · ":"")+"incl. interest"):""), delta:-pr, seq:seq++ });
+  });
+  rows.sort(function(a,b){
+    if(!a.date && !b.date) return a.seq-b.seq;
+    if(!a.date) return -1;
+    if(!b.date) return 1;
+    return a.date<b.date?-1:a.date>b.date?1:a.seq-b.seq;
+  });
+  var bal = 0;
+  rows.forEach(function(x){ bal = r2(bal + x.delta); x.balance = bal; });
+  var target = rem(d), diff = r2(target - bal);
+  if(Math.abs(diff) > 0.004){
+    rows.push({ date:"", label:"Adjustment", note:"Total edited", delta:diff, balance:target, seq:seq++ });
+  }
+  return rows;
+}
+
+function historyModal(id){
+  var d = S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  var own = d.kind==="owe", r = rem(d), rows = debtLedger(d);
+  var fdate = function(x){ return x ? new Date(x+"T00:00:00").toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"}) : "—"; };
+  var body = '<p class="mu" style="margin:0 0 10px">'+(own?"You owe ":"Owed to you by ")+e(d.who)+' · <b>'+$m(r)+' left</b> of '+$m(d.amt)+(r<=0?' · Settled ✓':'')+'</p>'+
+    (rows.length ? '<div class="ledger">'+rows.map(function(x){
+      return '<div class="ledger-row"><div class="ledger-main"><b>'+e(x.label)+'</b><small>'+fdate(x.date)+(x.note?' · '+e(x.note):'')+'</small></div>'+
+        '<div class="ledger-amt '+((x.delta>=0)===own?"plus":"minus")+'">'+(x.delta>=0?"+":"−")+$m(Math.abs(x.delta))+'<small>Left '+$m(x.balance)+'</small></div></div>';
+    }).join("")+'</div>' : '<p class="mu">No history yet.</p>');
+  haptic("medium");
+  $("#m").innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="History — '+e(d.who)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>History — '+e(d.who)+'</h2>'+body+'<div class="row"><button class="btn" data-act="close">Close</button></div></div>';
+  $("#m").hidden = false;
 }
 
 function exportCSV(){
@@ -1055,6 +1128,8 @@ document.addEventListener("click",function(ev){
   else if(a==="dnew") debtModal();
   else if(a==="dedit") debtModal(id);
   else if(a==="dpay") payModal(id);
+  else if(a==="dadd") topupModal(id);
+  else if(a==="dhist") historyModal(id);
   else if(a==="ddel"){ if(confirm("Delete this loan entry?")){ S.debts = S.debts.filter(function(x){ return x.id!=id; }); persist(); } }
   else if(a==="close") closeM();
   else if(a==="mtype"){

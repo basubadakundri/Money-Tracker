@@ -464,7 +464,7 @@ header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify
 .hs b { display: block; font-size: 1.12rem; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; margin-top: 2px; }
 
 .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
-.g3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.g3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .g2 > .card, .g3 > .card { margin: 0; }
 
 .gh {
@@ -699,14 +699,14 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 /* ==================== APPLE WALLET 3D GLASS CARDS ==================== */
 .wallet-card {
   position: relative;
-  border-radius: 24px;
-  padding: 20px 22px;
-  margin-bottom: 18px;
+  border-radius: 18px;
+  padding: 13px 15px;
+  margin-bottom: 10px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 200px;
+  min-height: 0;
   border: 1px solid rgba(255, 255, 255, 0.28);
   box-shadow: 
     0 20px 42px -10px rgba(0, 0, 0, 0.5),
@@ -774,12 +774,13 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 .wallet-chip-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  font-size: 0.95rem;
 }
 
 .emv-chip {
-  width: 36px;
-  height: 27px;
+  width: 26px;
+  height: 19px;
   border-radius: 6px;
   background: linear-gradient(135deg, #d4af37 0%, #f6e7b2 45%, #aa771c 100%);
   border: 1px solid rgba(255, 255, 255, 0.5);
@@ -803,8 +804,8 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 }
 
 .nfc-icon {
-  width: 15px;
-  height: 18px;
+  width: 11px;
+  height: 14px;
   opacity: 0.65;
   flex: none;
 }
@@ -812,7 +813,7 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 .wallet-card-body {
   position: relative;
   z-index: 2;
-  margin: 10px 0 8px;
+  margin: 6px 0 4px;
 }
 
 .wallet-masked-num {
@@ -824,7 +825,7 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 }
 
 .wallet-balance {
-  font-size: 1.65rem;
+  font-size: 1.28rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -835,7 +836,7 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
   flex-wrap: wrap;
 }
 .wallet-balance small {
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 500;
   opacity: 0.72;
   color: inherit;
@@ -855,8 +856,8 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 
 .wallet-meta {
   display: flex;
-  gap: 14px;
-  font-size: 0.76rem;
+  gap: 10px;
+  font-size: 0.72rem;
   opacity: 0.88;
 }
 .wallet-meta div span {
@@ -868,8 +869,10 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 }
 .wallet-meta div b {
   display: block;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
 }
+.wallet-actions { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+.wallet-actions .chip { background:rgba(255,255,255,0.22); color:inherit; border-color:rgba(255,255,255,0.4); padding:6px 10px; font-size:0.78rem; }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px);
@@ -989,3 +992,14 @@ textarea { min-height: 140px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 @supports not (backdrop-filter: blur(1px)) {
   .card, .mn, .sheet, #nav, .user-card { background: var(--sf2); }
 }
+
+/* Debt per-person ledger history */
+.ledger { display:flex; flex-direction:column; max-height:52vh; overflow-y:auto; margin:0 -4px; padding:0 4px; }
+.ledger-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 2px; border-bottom:1px solid var(--ln-sub, rgba(127,127,127,0.18)); }
+.ledger-row:last-child { border-bottom:0; }
+.ledger-main { min-width:0; }
+.ledger-main b { display:block; font-size:0.9rem; line-height:1.25; }
+.ledger-main small, .ledger-amt small { display:block; font-size:0.72rem; opacity:0.68; margin-top:1px; }
+.ledger-amt { text-align:right; font-weight:800; font-size:0.92rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ledger-amt.plus { color:var(--ex, #e5484d); }
+.ledger-amt.minus { color:var(--in, #0f9d76); }
