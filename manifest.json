@@ -1,16 +1,22 @@
 {
   "id": "./",
-  "name": "Ledger – Budget & Cloud Tracker",
+  "name": "Ledger \u2013 Budget & Cloud Tracker",
   "short_name": "Ledger",
   "description": "Fast, liquid-glass personal budget and cloud finance tracker",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait-primary",
   "background_color": "#0b0f17",
   "theme_color": "#e6ecf8",
-  "categories": ["finance", "productivity"],
+  "categories": [
+    "finance",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "icon-192.png",
