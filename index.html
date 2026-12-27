@@ -82,7 +82,7 @@ var MODES = ["UPI", "Card", "Cash", "Bank"];
 var COL = ["#5b45e0","#0f9d76","#e5484d","#f5a524","#0ea5e9","#d946ef","#84cc16","#f97316","#64748b"];
 var LOC = { INR:"en-IN", USD:"en-US", EUR:"de-DE", GBP:"en-GB" };
 
-var S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:"INR", theme:"", updatedAt:0 };
+var S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:"INR", theme:"", updatedAt:0, resetAt:0 };
 
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY))); } catch(x){}
 
@@ -104,6 +104,9 @@ var icon = function(t,c){ return CATS[t][c]||"📦"; };
 var cloudSaveTimer = null;
 var lastPushedKey = "";
 var queuedSnap = null;
+var cloudReady = false; // true only after first SERVER snapshot/fetch
+var knownRemote = null; // last server-confirmed remote state (null = none confirmed)
+var BACKUP_KEY = "ledger.pro.backups.v1";
 
 function num(v){ var n = +v; return isFinite(n) ? n : 0; }
 function cleanStr(v, max){ return String(v==null ? "" : v).slice(0, max); }
@@ -207,7 +210,8 @@ function normalize(raw){
     debts: debts,
     cur: LOC[raw.cur] ? raw.cur : "INR",
     theme: theme,
-    updatedAt: Math.max(0, num(raw.updatedAt))
+    updatedAt: Math.max(0, num(raw.updatedAt)),
+    resetAt: Math.max(0, num(raw.resetAt))
   };
 }
 
@@ -216,7 +220,7 @@ function stateKey(s){
     return (list||[]).map(function(x){ return JSON.stringify(x); }).sort().join("|");
   }
   var buds = Object.keys(s.budgets||{}).sort().map(function(k){ return k+":"+s.budgets[k]; }).join("|");
-  return [rows(s.tx), buds, rows(s.goals), rows(s.rules), rows(s.debts), s.cur, s.theme||""].join("#");
+  return [rows(s.tx), buds, rows(s.goals), rows(s.rules), rows(s.debts), s.cur, s.theme||"", s.resetAt||0].join("#");
 }
 
 function dedupeKey(x){ return x && x.rid!=null && x.rid!=="" ? ("r:"+x.rid+":"+x.date) : ("i:"+(x?x.id:"")); }
@@ -236,32 +240,80 @@ function saveLocal(){
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(x){}
 }
 
-function saveCloud(){
-  if(!currentUser || !db) return;
+function isEmptyState(st){
+  st = st || {};
+  return !(st.tx && st.tx.length) && !(st.goals && st.goals.length) &&
+    !(st.rules && st.rules.length) && !(st.debts && st.debts.length) &&
+    !Object.keys(st.budgets || {}).length;
+}
+function readBackups(){
+  try { var b = JSON.parse(localStorage.getItem(BACKUP_KEY)); return Array.isArray(b) ? b : []; }
+  catch(x){ return []; }
+}
+function backupLocal(reason){
+  try {
+    var snap = normalize(S);
+    if(isEmptyState(snap)) return; // never let an empty copy push out real backups
+    var list = readBackups();
+    var key = snap.updatedAt + ":" + stateKey(snap);
+    if(list.length && list[0].key === key) return;
+    list.unshift({ at: Date.now(), reason: reason || "sync", key: key, state: snap });
+    localStorage.setItem(BACKUP_KEY, JSON.stringify(list.slice(0, 5)));
+  } catch(x){}
+}
+
+function saveCloud(opts){
+  opts = opts || {};
+  if(!currentUser || !db) return false;
+  if(!cloudReady){
+    // Never write before the first server snapshot: a fresh device's local
+    // cache miss must not be treated as "cloud is empty, upload mine".
+    syncStatus = "syncing";
+    updateSyncBadge();
+    return false;
+  }
   if(!navigator.onLine){
     syncStatus = "offline";
     updateSyncBadge();
-    return;
+    return false;
   }
   S = normalize(S);
+  if(isEmptyState(S) && knownRemote && !isEmptyState(knownRemote) && !opts.allowEmpty){
+    console.warn("Blocked: empty local state must not overwrite non-empty cloud data.");
+    lastSyncError = "Empty data blocked from overwriting cloud";
+    syncStatus = "synced";
+    updateSyncBadge();
+    return false;
+  }
   var key = S.updatedAt + ":" + stateKey(S);
   if(key === lastPushedKey){
     syncStatus = "synced";
     updateSyncBadge();
-    return;
+    return true;
   }
+  backupLocal("before-sync");
   syncStatus = "syncing";
   updateSyncBadge();
   clearTimeout(cloudSaveTimer);
+  var uidAtSave = currentUser.uid;
+  var allowEmpty = !!opts.allowEmpty;
   cloudSaveTimer = setTimeout(function(){
+    if(!currentUser || currentUser.uid !== uidAtSave || !cloudReady) return;
     var payload = normalize(S);
+    if(isEmptyState(payload) && knownRemote && !isEmptyState(knownRemote) && !allowEmpty){
+      console.warn("Blocked empty overwrite at send time.");
+      syncStatus = "synced";
+      updateSyncBadge();
+      return;
+    }
     var sentKey = payload.updatedAt + ":" + stateKey(payload);
-    db.collection("users").doc(currentUser.uid).set({
+    db.collection("users").doc(uidAtSave).set({
       state: payload,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true })
     .then(function(){
       lastPushedKey = sentKey;
+      knownRemote = payload;
       syncStatus = "synced";
       lastSyncError = "";
       updateSyncBadge();
@@ -276,20 +328,30 @@ function saveCloud(){
       if(V.view === "set") render();
     });
   }, 400);
+  return true;
 }
 
-function commit(doRender, msg){
+function commit(doRender, msg, opts){
   S.updatedAt = Date.now();
   S = normalize(S);
   saveLocal();
-  saveCloud();
+  saveCloud(opts);
   if(doRender) render();
   else updateSyncBadge();
   if(msg) toast(msg);
 }
 
 function save(){ commit(false); }
-function persist(msg){ commit(true, msg); }
+function persist(msg, opts){ commit(true, msg, opts); }
+function saveSettings(){
+  // Theme/currency/style are device preferences: keep updatedAt unchanged
+  // and never push, so they cannot win sync or overwrite data.
+  var keep = S.updatedAt;
+  S = normalize(S);
+  S.updatedAt = keep;
+  saveLocal();
+  updateSyncBadge();
+}
 
 function applyTheme(){
   if(S.theme) document.documentElement.setAttribute("data-theme",S.theme);
@@ -612,7 +674,7 @@ function vSe(){
       '</select>'+
     '</label>'+
   '</div>'+
-  '<div class="card"><h2>Backup & Export</h2><p class="mu">Download a spreadsheet CSV or export a full JSON backup file.</p><div class="row wrap"><button class="chip" data-act="csv">⬇ Export CSV</button><button class="chip" data-act="export">Export JSON</button><button class="chip" data-act="import">Import JSON</button><button class="chip dg" data-act="reset">Reset all data</button></div></div>';
+  '<div class="card"><h2>Backup & Export</h2><p class="mu">Download a spreadsheet CSV or export a full JSON backup file.</p><div class="row wrap"><button class="chip" data-act="csv">⬇ Export CSV</button><button class="chip" data-act="export">Export JSON</button><button class="chip" data-act="import">Import JSON</button><button class="chip" data-act="restorebackup">Restore local backup</button><button class="chip dg" data-act="reset">Reset all data</button></div></div>';
 }
 
 // ==================== AUTH & SYNC ENGINE ====================
@@ -628,8 +690,20 @@ function snapData(doc){
 }
 
 function consumeSnap(doc){
+  var fromCache = !!(doc && doc.metadata && doc.metadata.fromCache);
+  var exists = !!(doc && (doc.exists || doc.state));
+  if(fromCache && !exists){
+    // Cache miss on a fresh device: server data may still exist. Wait.
+    syncStatus = "syncing";
+    updateSyncBadge();
+    return;
+  }
   var data = snapData(doc);
   if(!data || !data.state){
+    if(fromCache){ syncStatus = "syncing"; updateSyncBadge(); return; }
+    // Server confirms: no cloud document yet. Safe to create it.
+    cloudReady = true;
+    knownRemote = null;
     saveCloud();
     syncStatus = currentUser ? "synced" : "offline";
     updateSyncBadge();
@@ -637,9 +711,21 @@ function consumeSnap(doc){
   }
   var remote = normalize(data.state);
   var local = normalize(S);
+  if(!fromCache){
+    cloudReady = true;
+    knownRemote = remote;
+  }
   var lt = local.updatedAt, rt = remote.updatedAt;
   var next = local, push = false;
-  if(lt > rt){
+  if(isEmptyState(remote) && !isEmptyState(local) && !(remote.resetAt && remote.resetAt >= lt)){
+    // Empty cloud (e.g. wiped by a fresh device) must not erase local data:
+    // keep local and restore it to cloud once server-confirmed.
+    next = local;
+    push = true;
+  } else if(isEmptyState(local) && !isEmptyState(remote) && !(local.resetAt && local.resetAt >= rt)){
+    // Fresh/empty device downloads cloud data, whatever the timestamps say.
+    next = remote;
+  } else if(lt > rt){
     next = local;
     push = true;
   } else if(rt > lt){
@@ -653,7 +739,7 @@ function consumeSnap(doc){
       saveCloud();
       mk(); applyTheme(); render();
     }
-    syncStatus = "synced";
+    syncStatus = cloudReady ? "synced" : "syncing";
     updateSyncBadge();
     return;
   } else {
@@ -665,11 +751,14 @@ function consumeSnap(doc){
       debts: unionList(local.debts, remote.debts, function(x){ return "i:"+x.id; }),
       cur: local.cur || remote.cur,
       theme: local.theme || remote.theme || "",
-      updatedAt: Date.now()
+      style: local.style || remote.style || "glass",
+      updatedAt: Date.now(),
+      resetAt: Math.max(local.resetAt || 0, remote.resetAt || 0)
     });
     push = true;
   }
   var prev = stateKey(S);
+  if(stateKey(next) !== prev) backupLocal("before-apply-remote");
   S = next;
   if(gen()){
     S.updatedAt = Date.now();
@@ -678,8 +767,26 @@ function consumeSnap(doc){
   }
   saveLocal();
   if(push) saveCloud();
+  else if(cloudReady){ syncStatus = "synced"; lastSyncError = ""; }
   if(stateKey(S) !== prev){ mk(); applyTheme(); render(); }
   else updateSyncBadge();
+}
+
+function fetchServerSnap(){
+  if(!currentUser || !db) return Promise.resolve(false);
+  backupLocal("before-sync-now");
+  syncStatus = "syncing";
+  updateSyncBadge();
+  return db.collection("users").doc(currentUser.uid).get({ source: "server" })
+    .then(function(doc){ consumeSnap(doc); return true; })
+    .catch(function(err){
+      console.error("Server fetch failed:", err);
+      lastSyncError = err ? (err.message || err.code) : "Sync failed";
+      syncStatus = "offline";
+      updateSyncBadge();
+      if(V.view === "set") render();
+      return false;
+    });
 }
 
 function initAuth(){
@@ -705,6 +812,7 @@ function initAuth(){
   auth.onAuthStateChanged(function(user){
     var was = currentUser && currentUser.uid;
     currentUser = user;
+    if(was !== (user && user.uid)){ cloudReady = false; knownRemote = null; lastPushedKey = ""; }
     if (user) {
       lastSyncError = "";
       if(was !== user.uid) toast("Signed in as " + (user.displayName || user.email));
@@ -713,7 +821,7 @@ function initAuth(){
 
       if (unsubSnapshot) unsubSnapshot();
       unsubSnapshot = db.collection("users").doc(user.uid).onSnapshot(function(doc){
-        if(!$("#m").hidden){ queuedSnap = snapData(doc); return; }
+        if(!$("#m").hidden){ queuedSnap = doc; return; }
         lastSyncError = "";
         consumeSnap(doc);
       }, function(err){
@@ -1139,7 +1247,7 @@ document.addEventListener("click",function(ev){
   }
   else if(a==="theme"){
     var dk = S.theme ? S.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    S.theme = dk ? "light" : "dark"; applyTheme(); save();
+    S.theme = dk ? "light" : "dark"; applyTheme(); saveSettings();
   }
   else if(a==="setview"){ if(V.view!=="set"){ V.view = "set"; render(); scrollMainToTop(); } }
   else if(a==="login"){ loginGoogle(); }
@@ -1147,8 +1255,28 @@ document.addEventListener("click",function(ev){
   else if(a==="syncnow"){
     haptic("light");
     toast("Syncing with cloud…");
-    lastPushedKey = "";
-    saveCloud();
+    fetchServerSnap();
+  }
+  else if(a==="restorebackup"){
+    var backups = readBackups();
+    if(!backups.length){ toast("No local backup on this device"); }
+    else {
+      var rows = backups.map(function(b, i){
+        var st = normalize(b.state);
+        return '<div class="row" style="justify-content:space-between;align-items:center;margin:8px 0"><span>'+new Date(b.at).toLocaleString()+'<br><small class="mu">'+st.tx.length+' transactions · '+st.debts.length+' debts</small></span><button class="chip" data-act="restoreidx" data-id="'+i+'">Restore</button></div>';
+      }).join("");
+      modal("Restore local backup", '<p class="mu">Backups saved on this device before sync. Restoring replaces current data.</p>'+rows, function(){ return false; }, "Close");
+    }
+  }
+  else if(a==="restoreidx"){
+    var list = readBackups();
+    var pick = list[+id];
+    if(pick && confirm("Restore this backup? Current data will be backed up first.")){
+      backupLocal("before-restore");
+      S = normalize(pick.state);
+      S.resetAt = 0;
+      mk(); applyTheme(); closeM(); persist("Local backup restored");
+    }
   }
   else if(a==="csv"){ exportCSV(); }
   else if(a==="export"){
@@ -1166,6 +1294,7 @@ document.addEventListener("click",function(ev){
       try {
         var o = JSON.parse($("#im").value);
         if(!o || typeof o !== "object" || !Array.isArray(o.tx)) throw 0;
+        backupLocal("before-import");
         S = normalize(o);
         mk(); applyTheme(); persist("Backup restored");
       } catch(x){ $("#er").textContent = "Invalid backup format."; return false; }
@@ -1173,8 +1302,9 @@ document.addEventListener("click",function(ev){
   }
   else if(a==="reset"){
     modal("Reset everything?",'<p class="mu">This deletes all local and synced records. This cannot be undone.</p>',function(){
-      S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:S.cur, theme:S.theme };
-      persist("All data cleared");
+      backupLocal("before-reset");
+      S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:S.cur, theme:S.theme, updatedAt:Date.now(), resetAt:Date.now() };
+      persist("All data cleared", { allowEmpty:true });
     },"Delete all");
   }
 });
@@ -1272,11 +1402,11 @@ document.addEventListener("change",function(ev){
   var t = ev.target;
   if(t.id==="ft"){ V.ft = t.value; V.fc = "all"; render(); }
   else if(t.id==="fc"){ V.fc = t.value; $("#txl").innerHTML = txList(); }
-  else if(t.id==="cur"){ S.cur = t.value; mk(); persist(); }
+  else if(t.id==="cur"){ S.cur = t.value; mk(); saveSettings(); render(); }
   else if(t.id==="theme-select"){
     S.theme = t.value;
     applyTheme();
-    save();
+    saveSettings();
     toast("Theme updated!");
   }
 });
@@ -1448,7 +1578,8 @@ render();
 initAuth();
 
 window.addEventListener("online", function(){
-  if(currentUser) saveCloud();
+  if(currentUser && !cloudReady) fetchServerSnap();
+  else if(currentUser) saveCloud();
   else updateSyncBadge();
   if(V.view === "set") render();
 });
