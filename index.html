@@ -11,9 +11,9 @@
 <title>Ledger – Budget & Cloud Tracker</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=20261227-1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261227-1">
 
 <!-- Firebase Libraries (Compat SDK) -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -59,9 +59,12 @@ try {
     try {
       db.settings({ experimentalAutoDetectLongPolling: true });
     } catch(e){}
+    // LOCAL persistence keeps Raj signed in inside the home-screen shortcut.
+    // Keep the promise: listeners/sign-in must wait for it, otherwise a
+    // session can be created with default persistence and lost on reopen.
     try {
-      auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
-    } catch(e){}
+      window.__authReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+    } catch(e){ window.__authReady = Promise.resolve(); }
     db.enablePersistence().catch(function(err){
       console.warn("Firestore persistence notice:", err ? err.code : err);
     });
@@ -791,7 +794,8 @@ function fetchServerSnap(){
 
 function initAuth(){
   if (!auth) return;
-  
+  if (window.__authReady) { var _r = window.__authReady; window.__authReady = null; _r.then(initAuth); return; }
+
   // 1. Capture redirect sign-in result if returning from a mobile redirect
   auth.getRedirectResult().then(function(result){
     if(result && result.user){
@@ -857,11 +861,12 @@ function handleAuthError(err){
 function loginGoogle(){
   if (!auth) return;
   var provider = new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
+  // no prompt:"select_account" — one-tap re-login if session ever expires
   lastSyncError = "";
 
   toast("Opening Google Sign-in…");
 
+  var startSignIn = function(){
   // Attempt Popup first on all platforms (bypasses Mobile Safari third-party redirect storage blocking)
   auth.signInWithPopup(provider).then(function(result){
     if(result && result.user){
@@ -886,6 +891,8 @@ function loginGoogle(){
       handleAuthError(err);
     }
   });
+  };
+  if (window.__authReady) window.__authReady.then(startSignIn); else startSignIn();
 }
 
 function logoutGoogle(){
@@ -1591,11 +1598,59 @@ window.addEventListener("offline", function(){
 });
 
 if("serviceWorker" in navigator){
-  window.addEventListener("load", function(){
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function(err){
-      console.warn("Service worker registration failed:", err);
-    });
+  var swReg = null, updateShown = false;
+  function showUpdatePrompt(){
+    if(updateShown) return; updateShown = true;
+    var bar = document.createElement("div");
+    bar.setAttribute("role","alert");
+    bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35);font:600 14px system-ui,sans-serif";
+    bar.innerHTML = '<span>Update available</span>';
+    var btn = document.createElement("button");
+    btn.textContent = "Refresh";
+    btn.style.cssText = "background:#fff;color:#111827;border:0;border-radius:10px;padding:8px 14px;font:700 14px system-ui,sans-serif";
+    btn.onclick = function(){ location.reload(); };
+    var x = document.createElement("button");
+    x.textContent = "Later";
+    x.style.cssText = "background:transparent;color:#cbd5e1;border:0;padding:8px 4px;font:600 14px system-ui,sans-serif";
+    x.onclick = function(){ bar.remove(); updateShown = false; };
+    bar.appendChild(btn); bar.appendChild(x);
+    document.body.appendChild(bar);
+  }
+  function checkForUpdate(){ if(swReg) swReg.update().catch(function(){}); }
+  navigator.serviceWorker.addEventListener("message", function(e){
+    if(e.data && e.data.type === "SW_UPDATED") showUpdatePrompt();
   });
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(hadController) showUpdatePrompt(); hadController = true;
+  });
+  window.addEventListener("load", function(){
+    // updateViaCache:"none" — always check the server for a new sw.js,
+    // never the HTTP cache. This is what lets the existing shortcut update.
+    navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
+      .then(function(reg){
+        swReg = reg;
+        if(reg.waiting && navigator.serviceWorker.controller) showUpdatePrompt();
+        reg.addEventListener("updatefound", function(){
+          var nw = reg.installing;
+          if(!nw) return;
+          nw.addEventListener("statechange", function(){
+            if(nw.state === "installed" && navigator.serviceWorker.controller) showUpdatePrompt();
+          });
+        });
+        checkForUpdate();
+      }).catch(function(err){
+        console.warn("Service worker registration failed:", err);
+      });
+  });
+  // iOS standalone shortcuts resume a frozen page without navigating,
+  // so check for updates every time the app comes back to the foreground.
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") checkForUpdate();
+  });
+  window.addEventListener("focus", checkForUpdate);
+  window.addEventListener("online", checkForUpdate);
+  setInterval(checkForUpdate, 60 * 60 * 1000);
 }
 
 })();
