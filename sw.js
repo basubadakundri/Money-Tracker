@@ -1,14 +1,19 @@
-// Ledger service worker — v3 (2026-12-27)
+// Ledger service worker — v4 (2026-12-28)
 // IMPORTANT: bump CACHE_NAME (and the ?v= on style.css in index.html) on every
 // code update. If sw.js itself does not change, browsers/iOS see no update and
 // the home-screen shortcut keeps running old cached code.
-const CACHE_NAME = "ledger-offline-v3-20261227";
-const APP_VERSION = "20261227-1";
+const CACHE_NAME = "ledger-offline-v4-20261228";
+const APP_VERSION = "20261228-1";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css?v=" + APP_VERSION,
+  "./js/sync-core.js?v=" + APP_VERSION,
+  "./js/state.js?v=" + APP_VERSION,
+  "./js/ui.js?v=" + APP_VERSION,
+  "./js/sync.js?v=" + APP_VERSION,
+  "./js/app.js?v=" + APP_VERSION,
   "./manifest.json",
   "./favicon.png",
   "./apple-touch-icon.png",
