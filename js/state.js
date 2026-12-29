@@ -73,6 +73,12 @@ var knownRemote = null; // last server-confirmed remote state (null = none confi
 var BACKUP_KEY = "ledger.pro.backups.v1";
 
 function num(v){ var n = +v; return isFinite(n) ? n : 0; }
+function validDate(s){
+  if(typeof s!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  var y=+s.slice(0,4), m=+s.slice(5,7), d=+s.slice(8,10);
+  if(m<1||m>12||d<1) return false;
+  return d <= new Date(y, m, 0).getDate();
+}
 function cleanStr(v, max){ return String(v==null ? "" : v).slice(0, max); }
 
 function normalize(raw){
@@ -83,7 +89,7 @@ function normalize(raw){
     var type = x.type==="income" || x.type==="expense" ? x.type : "";
     var date = typeof x.date==="string" ? x.date.slice(0,10) : "";
     var amt = Math.round(num(x.amt)*100)/100;
-    if(!type || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amt>0)) return;
+    if(!type || !validDate(date) || !(amt>0)) return;
     var row = {
       id: x.id!=null ? x.id : uid(),
       type: type,
@@ -128,7 +134,7 @@ function normalize(raw){
       cat: cleanStr(r.cat||"Other", 40),
       mode: cleanStr(r.mode||"UPI", 20),
       note: cleanStr(r.note||"", 60),
-      day: Math.min(28, Math.max(1, parseInt(r.day,10)||1)),
+      day: Math.min(31, Math.max(1, parseInt(r.day,10)||1)),
       gen: gen
     });
   });
@@ -142,12 +148,12 @@ function normalize(raw){
     var pays = [];
     (Array.isArray(d.pays) ? d.pays : []).forEach(function(p){
       if(!p || !(num(p.amt)>0) || typeof p.date!=="string") return;
-      pays.push({ date: p.date.slice(0,10), amt: num(p.amt), int: Math.max(0, num(p.int)) });
+      pays.push({ date: validDate(p.date.slice(0,10)) ? p.date.slice(0,10) : "", amt: num(p.amt), int: Math.max(0, num(p.int)) });
     });
     var adds = [];
     (Array.isArray(d.adds) ? d.adds : []).forEach(function(p){
       if(!p || !(num(p.amt)>0) || typeof p.date!=="string") return;
-      adds.push({ date: p.date.slice(0,10), amt: num(p.amt), note: cleanStr(p.note||"", 60) });
+      adds.push({ date: validDate(p.date.slice(0,10)) ? p.date.slice(0,10) : "", amt: num(p.amt), note: cleanStr(p.note||"", 60) });
     });
     debts.push({
       id: d.id!=null ? d.id : uid(),
@@ -157,9 +163,9 @@ function normalize(raw){
       rate: Math.max(0, num(d.rate)),
       term: Math.max(0, parseInt(d.term,10)||0),
       emi: Math.max(0, num(d.emi)),
-      due: typeof d.due==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d.due) ? d.due : "",
+      due: validDate(d.due) ? d.due : "",
       note: cleanStr(d.note||"", 60),
-      paid: Math.max(0, num(d.paid)),
+      paid: Math.min(amt, Math.max(0, num(d.paid))),
       pays: pays,
       adds: adds
     });
