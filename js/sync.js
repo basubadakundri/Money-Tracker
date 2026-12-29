@@ -73,7 +73,7 @@ function consumeSnap(doc){
       debts: unionList(local.debts, remote.debts, function(x){ return "i:"+x.id; }),
       cur: local.cur || remote.cur,
       theme: local.theme || remote.theme || "",
-      style: local.style || remote.style || "clay",
+      style: local.style || remote.style || "glass",
       updatedAt: Date.now(),
       resetAt: Math.max(local.resetAt || 0, remote.resetAt || 0)
     });
@@ -94,22 +94,6 @@ function consumeSnap(doc){
   else updateSyncBadge();
 }
 
-
-// Sync watchdog: never spin on "Syncing..." forever. If stuck >10s, try one
-// direct server fetch (12s timeout); then show a clear timed-out status.
-// Data stays saved on device; nothing is pushed blindly.
-var syncWatchdogTimer = null, syncWatchdogTried = false;
-function armSyncWatchdog(){
-  if(syncWatchdogTimer || syncWatchdogTried) return;
-  syncWatchdogTimer = setTimeout(function(){
-    syncWatchdogTimer = null;
-    if(syncStatus !== "syncing" || !currentUser || !db) return;
-    syncWatchdogTried = true;
-    fetchServerSnap();
-  }, 10000);
-}
-function clearSyncWatchdog(){ if(syncWatchdogTimer){ clearTimeout(syncWatchdogTimer); syncWatchdogTimer = null; } syncWatchdogTried = false; }
-
 function syncNowFast(){
   if(!currentUser || !db){ updateSyncBadge(); return Promise.resolve(false); }
   clearTimeout(cloudSaveTimer);
@@ -128,14 +112,12 @@ function fetchServerSnap(){
   backupLocal("before-sync-now");
   syncStatus = "syncing";
   updateSyncBadge();
-  var fetchP = db.collection("users").doc(currentUser.uid).get({ source: "server" });
-  var timeoutP = new Promise(function(_, reject){ setTimeout(function(){ reject(new Error("Sync timed out")); }, 12000); });
-  return Promise.race([fetchP, timeoutP])
-    .then(function(doc){ clearSyncWatchdog(); consumeSnap(doc); return true; })
+  return db.collection("users").doc(currentUser.uid).get({ source: "server" })
+    .then(function(doc){ consumeSnap(doc); return true; })
     .catch(function(err){
       console.error("Server fetch failed:", err);
       lastSyncError = err ? (err.message || err.code) : "Sync failed";
-      syncStatus = (err && /timed out/i.test(err.message||"")) ? "timeout" : "offline";
+      syncStatus = "offline";
       updateSyncBadge();
       if(V.view === "set") render();
       return false;

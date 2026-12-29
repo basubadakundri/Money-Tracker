@@ -453,22 +453,9 @@ function render(){
     ? '<div><h1 style="margin:0;line-height:1.15">Money Tracker</h1><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span class="mu" style="font-size:0.84rem;font-weight:600;letter-spacing:0.02em">By Raj</span><span class="mu" style="opacity:0.4">•</span><small id="sync-indicator" class="mu" style="cursor:pointer" data-act="setview"></small></div></div>'
     : '<div><h1>'+T[V.view]+'</h1><small id="sync-indicator" class="mu" style="cursor:pointer" data-act="setview"></small></div>';
 
-  var isClay = S.style !== "glass";
-  var isDark = S.theme ? (S.theme==="dark"||S.theme==="ocean") : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
-  var togglesHtml = V.view === "overview" ?
-    '<div class="ov-toggles" aria-label="Appearance">'+
-      '<div class="ov-seg" role="group" aria-label="Style">'+
-        '<button type="button" data-act="styletoggle" data-v="glass" aria-pressed="'+(!isClay)+'" title="Glassmorphism">Glass</button>'+
-        '<button type="button" data-act="styletoggle" data-v="clay" aria-pressed="'+isClay+'" title="Claymorphism">Clay</button>'+
-      '</div>'+
-      '<div class="ov-seg ov-seg-ic" role="group" aria-label="Light or dark">'+
-        '<button type="button" data-act="themetoggle" data-v="light" aria-pressed="'+(!isDark)+'" aria-label="Light mode" title="Light">\u2600</button>'+
-        '<button type="button" data-act="themetoggle" data-v="dark" aria-pressed="'+isDark+'" aria-label="Dark mode" title="Dark">\u263E</button>'+
-      '</div>'+
-    '</div>' : '';
-  $("#main").innerHTML = '<header class="'+(V.view==="overview"?"ov-head":"")+'">'+
+  $("#main").innerHTML = '<header>'+
     titleHtml +
-    '<div class="hr">'+ togglesHtml +
+    '<div class="hr">'+
       (mn ? '<div class="mn"><button data-act="pm" aria-label="Previous month">‹</button><span>'+ML(V.month)+'</span><button data-act="nm" aria-label="Next month">›</button></div>'+(V.month!==ym(new Date())?'<button class="chip" data-act="today">Today</button>':'') : '')+
       (V.view==="debts" ? '<button class="btn" data-act="dnew">+ New</button>' : V.view==="goals" ? '<button class="btn" data-act="gnew">+ New goal</button>' : V.view==="set" ? '' : '<button class="btn" data-act="add">+ Add</button>')+
     '</div></header>'+
