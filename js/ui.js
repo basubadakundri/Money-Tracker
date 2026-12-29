@@ -12,7 +12,8 @@ function gen(){
     while(guard++ < 240){
       var m = addM(r.gen, 1);
       if(!/^\d{4}-\d{2}$/.test(m)) break;
-      var d = m+"-"+p(Math.min(+r.day||1, 28));
+      var lastDay = new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate();
+      var d = m+"-"+p(Math.min(+r.day||1, lastDay));
       if(d > t) break;
       var k = r.id+"@"+d;
       if(!have[k]){
@@ -48,6 +49,7 @@ function bRow(c,l,s){
 }
 
 // ==================== VIEWS ====================
+function ord(n){ var s=["th","st","nd","rd"], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
 function vTrend(inc, ex){
   var isDaily = V.trendMode !== "monthly";
   var header = '<div class="trend-header"><h2>Spending Trends</h2><div class="trend-tabs">'+
@@ -147,7 +149,7 @@ function vTrend(inc, ex){
         '</g>'+
         '<text x="15" y="112" text-anchor="start">1st</text>'+
         '<text x="150" y="112" text-anchor="middle">15th</text>'+
-        '<text x="285" y="112" text-anchor="end">'+totalDays+'th</text>'+
+        '<text x="285" y="112" text-anchor="end">'+ord(totalDays)+'</text>'+
         '<rect class="chart-hover-hit" x="15" y="10" width="270" height="90" fill="transparent" style="cursor:crosshair"/>'+
       '</svg>'+
     '</div>'+
@@ -203,15 +205,21 @@ function vOv(){
   var a = inM(V.month), inc = sum(a,"income"), ex = sum(a,"expense"), sp = spentBy(V.month);
   var cs = Object.keys(sp).sort(function(x,y){ return sp[y]-sp[x]; });
   var rate = inc ? Math.round((inc-ex)/inc*100) : 0, C = 2*Math.PI*40, off = 0;
-  var segs = cs.map(function(c,i){
-    var l = ex ? sp[c]/ex*C : 0, gap = Math.max(C-l, 0.01), s = '<circle r="40" cx="60" cy="60" fill="none" stroke="'+COL[i%9]+'" stroke-width="16" stroke-dasharray="'+l+' '+gap+'" stroke-dashoffset="'+(-off)+'" data-act="slice" data-c="'+e(c)+'"><title>'+e(c)+': '+$m(sp[c])+'</title></circle>';
+  var top = cs.slice(0,5), restAmt = cs.slice(5).reduce(function(s,c){ return s+sp[c]; },0);
+  var segCats = restAmt>0 ? top.concat(["__other__"]) : cs;
+  var segs = segCats.map(function(c,i){
+    var amt = c==="__other__" ? restAmt : sp[c], label = c==="__other__" ? "Other" : c;
+    var l = ex ? amt/ex*C : 0, gap = Math.max(C-l, 0.01), s = '<circle r="40" cx="60" cy="60" fill="none" stroke="'+COL[i%9]+'" stroke-width="16" stroke-dasharray="'+l+' '+gap+'" stroke-dashoffset="'+(-off)+'"'+(c==="__other__"?'':' data-act="slice" data-c="'+e(c)+'"')+'><title>'+e(label)+': '+$m(amt)+'</title></circle>';
     off += l; return s;
   }).join("");
-  var lg = cs.slice(0,6).map(function(c,i){ return '<div class="lg" data-act="slice" data-c="'+e(c)+'"><i style="background:'+COL[i%9]+'"></i>'+e(c)+'<b>'+$m(sp[c])+'</b></div>'; }).join("");
+  var lg = segCats.map(function(c,i){
+    var amt = c==="__other__" ? restAmt : sp[c], label = c==="__other__" ? "Other ("+(cs.length-5)+" categories)" : c;
+    return '<div class="lg"'+(c==="__other__"?'':' data-act="slice" data-c="'+e(c)+'"')+'><i style="background:'+COL[i%9]+'"></i>'+e(label)+'<b>'+$m(amt)+'</b></div>';
+  }).join("");
   var bl = Object.keys(S.budgets).filter(function(c){ return S.budgets[c]>0; }).sort(function(x,y){ return(sp[y]||0)/S.budgets[y]-(sp[x]||0)/S.budgets[x]; }).slice(0,4);
   var rec = a.sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; }).slice(0,5);
 
-  return '<div class="hero"><small>Balance for '+ML(V.month)+'</small><div class="hb" data-n="'+(inc-ex)+'">'+$m(inc-ex)+'</div><div class="hs"><div>Income<b data-n="'+inc+'">'+$m(inc)+'</b></div><div>Expenses<b data-n="'+ex+'">'+$m(ex)+'</b></div><div>Savings rate<b>'+rate+'%</b></div></div></div>'+
+  return '<div class="hero"><small>Left this month · '+ML(V.month)+'</small><div class="hb" data-n="'+(inc-ex)+'">'+$m(inc-ex)+'</div><div class="hs"><div>Income<b data-n="'+inc+'">'+$m(inc)+'</b></div><div>Expenses<b data-n="'+ex+'">'+$m(ex)+'</b></div><div>Savings rate<b>'+rate+'%</b></div></div></div>'+
   vSplit(inc, ex, sp)+
   '<div class="g2"><div class="card"><h2>Spending by category</h2>'+(ex?'<div class="dn"><svg viewBox="0 0 120 120"><g transform="rotate(-90 60 60)">'+segs+'</g><text x="60" y="58" text-anchor="middle">Spent</text><text x="60" y="70" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:10px">'+$m(ex)+'</text></svg><div>'+lg+'</div></div>':'<p class="empty">No expenses this month.</p>')+'</div>'+
   vTrend(inc, ex)+'</div>'+
@@ -220,7 +228,12 @@ function vOv(){
 }
 
 function txList(){
-  var q = V.q.toLowerCase(), a = inM(V.month).filter(function(x){ return(V.ft==="all"||x.type===V.ft)&&(V.fc==="all"||x.cat===V.fc)&&(!q||(x.note+" "+x.cat+" "+(x.mode||"")).toLowerCase().indexOf(q)>-1); }).sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; });
+  var q = V.q.toLowerCase().replace(/[₹,\s]+/g,""), a = inM(V.month).filter(function(x){
+    if(!(V.ft==="all"||x.type===V.ft) || !(V.fc==="all"||x.cat===V.fc)) return false;
+    if(!q) return true;
+    var hay = (x.note+" "+x.cat+" "+(x.mode||"")+" "+x.amt+" "+x.amt.toFixed(2)+" "+x.date+" "+fd(x.date)+" "+ML(x.date.slice(0,7))+" "+(+x.date.slice(8))).toLowerCase().replace(/[₹,\s]+/g,"");
+    return hay.indexOf(q)>-1;
+  }).sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; });
   var g = "", o = "";
   a.forEach(function(x){ var l = dl(x.date); if(l!==g){ g=l; o+='<div class="gh">'+l+'</div>'; } o += txRow(x,1); });
   return o || '<p class="empty">No transactions found for this month.</p>';
@@ -232,7 +245,7 @@ function vTx(){
   var order = Object.keys(CATS.expense).concat(Object.keys(CATS.income).filter(function(c){ return !CATS.expense[c]; }));
   var all = order.filter(function(c){ return used[c]; }).concat(Object.keys(used).filter(function(c){ return order.indexOf(c)===-1; }).sort());
   if(V.fc!=="all" && all.indexOf(V.fc)===-1) V.fc="all";
-  return '<div class="card"><div class="tb"><input id="q" type="search" placeholder="Search notes, categories, UPI..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select><select id="fc" aria-label="Category"><option value="all">All categories</option>'+all.map(function(c){ return'<option value="'+e(c)+'"'+(V.fc===c?" selected":"")+'>'+e(c)+'</option>'; }).join("")+'</select></div><div id="txl">'+txList()+'</div></div>'+
+  return '<div class="card"><div class="tb"><input id="q" type="search" placeholder="Search note, category, amount, date..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select><select id="fc" aria-label="Category"><option value="all">All categories</option>'+all.map(function(c){ return'<option value="'+e(c)+'"'+(V.fc===c?" selected":"")+'>'+e(c)+'</option>'; }).join("")+'</select></div><div id="txl">'+txList()+'</div></div>'+
   (S.rules.length?'<div class="card"><h2>Recurring</h2>'+S.rules.map(function(r){ return'<div class="li"><span class="ic '+r.type+'">'+icon(r.type,r.cat)+'</span><div class="mt"><b>'+e(r.note||r.cat)+'</b><small>Monthly on day '+r.day+'</small></div><span class="am '+r.type+'">'+$m(r.amt)+'</span><button class="ib" data-act="delr" data-id="'+r.id+'" aria-label="Stop repeating">✕</button></div>'; }).join("")+'</div>':'');
 }
 
@@ -356,9 +369,16 @@ function haptic(type){
   }
 }
 
-function toast(t){
-  var el = $("#toast"); el.textContent = t; el.classList.add("on");
-  clearTimeout(toast.h); toast.h = setTimeout(function(){ el.classList.remove("on"); }, 1900);
+function toast(t, actionLabel, actionFn){
+  var el = $("#toast"); el.innerHTML = "";
+  var span = document.createElement("span"); span.textContent = t; el.appendChild(span);
+  if(actionLabel && actionFn){
+    var b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = actionLabel;
+    b.onclick = function(){ clearTimeout(toast.h); el.classList.remove("on"); actionFn(); };
+    el.appendChild(b);
+  }
+  el.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(function(){ el.classList.remove("on"); }, actionLabel ? 5000 : 1900);
 }
 
 function confetti(){
@@ -534,7 +554,7 @@ function txModal(id){
     '<p class="err" id="er"></p>',
     function(){
       var t = $("#m").dataset.t || x.type, amt = parseFloat($("#fa").value), d = $("#fd").value;
-      if(!(amt>0) || !d){ $("#er").textContent = "Enter an amount above 0 and pick a date."; return false; }
+      if(!(amt>0) || !isFinite(amt) || !validDate(d)){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
       var o = { type:t, amt:Math.round(amt*100)/100, cat:$("#mc").value, mode:$("#mm").value, date:d, note:$("#fn").value.trim() };
       if(id) Object.assign(x,o);
       else {
@@ -553,9 +573,14 @@ function txModal(id){
 }
 
 function limModal(c){
-  modal("Monthly limit for "+e(c),'<label>Limit (0 removes it)<input id="fl" type="number" min="0" step="1" value="'+(S.budgets[c]||"")+'"></label>',function(){
-    var v = parseFloat($("#fl").value)||0;
-    if(v>0) S.budgets[c] = v; else delete S.budgets[c];
+  modal("Monthly limit for "+e(c),'<label>Limit (0 removes it)<input id="fl" type="number" min="0" step="1" value="'+(S.budgets[c]||"")+'"></label><p class="err" id="er"></p>',function(){
+    var raw = $("#fl").value.trim(), v = parseFloat(raw);
+    if(raw==="" || !isFinite(v) || v<0){ $("#er").textContent = "Enter a limit of 0 or more."; return false; }
+    if(v>0) S.budgets[c] = Math.round(v*100)/100;
+    else {
+      if(S.budgets[c] && !confirm("Remove the monthly limit for "+c+"?")) return false;
+      delete S.budgets[c];
+    }
     persist();
   });
 }
@@ -565,8 +590,9 @@ function goalModal(id){
   modal(id?"Edit goal":"New goal",
     '<label>Name<input id="gn" maxlength="40" value="'+e(g.name||"")+'" placeholder="e.g. Emergency fund"></label><label>Target amount<input id="gt" type="number" min="1" value="'+(g.target||"")+'"></label><label>Saved so far<input id="gs" type="number" min="0" value="'+(g.saved||0)+'"></label><p class="err" id="er"></p>',
     function(){
-      var n = $("#gn").value.trim(), t = parseFloat($("#gt").value), s = parseFloat($("#gs").value)||0;
-      if(!n || !(t>0)){ $("#er").textContent = "Add a name and a target above 0."; return false; }
+      var n = $("#gn").value.trim(), t = parseFloat($("#gt").value), sRaw = $("#gs").value.trim(), s = sRaw==="" ? 0 : parseFloat(sRaw);
+      if(!n || !(t>0) || !isFinite(t)){ $("#er").textContent = "Add a name and a target above 0."; return false; }
+      if(!isFinite(s) || s<0){ $("#er").textContent = "Saved amount cannot be negative."; return false; }
       if(id){ g.name=n; g.target=t; g.saved=s; } else S.goals.push({ id:uid(), name:n, target:t, saved:s });
       persist();
     }
@@ -575,9 +601,12 @@ function goalModal(id){
 
 function fundModal(id){
   var g = S.goals.find(function(x){ return x.id==id; });
-  modal("Add funds to "+e(g.name),'<label>Amount<input id="ga" type="number" step="1" placeholder="Use negative number to withdraw"></label>',function(){
+  modal("Add funds to "+e(g.name),'<label>Amount<input id="ga" type="number" step="1" placeholder="Use negative number to withdraw"></label><p class="err" id="er"></p>',function(){
+    var amt = parseFloat($("#ga").value);
+    if(!isFinite(amt) || amt===0){ $("#er").textContent = "Enter an amount (negative to withdraw)."; return false; }
+    if(amt<0 && -amt>g.saved){ $("#er").textContent = "You can withdraw at most "+$m(g.saved)+"."; return false; }
     var was = g.saved >= g.target;
-    g.saved = Math.max(0, g.saved + (parseFloat($("#ga").value)||0));
+    g.saved = Math.round(Math.max(0, g.saved + amt)*100)/100;
     var hit = !was && g.saved >= g.target;
     persist(hit ? "Goal reached 🎉" : "Funds updated");
     if(hit) confetti();
@@ -590,7 +619,10 @@ function debtModal(id){
     '<label>Type<select id="dk"><option value="owe"'+(d.kind==="owe"?" selected":"")+'>I owe (Loan, credit card)</option><option value="lent"'+(d.kind==="lent"?" selected":"")+'>I lent (Owed to me)</option></select></label><label>Person or lender<input id="dw" maxlength="40" placeholder="e.g. Home loan, Friend" value="'+e(d.who||"")+'"></label><label>Amount<input id="da" type="number" min="1" value="'+(d.amt||"")+'"></label><label>Interest rate, % a year (optional)<input id="dr" type="number" min="0" step="0.01" value="'+(d.rate||"")+'"></label><label>Term in months (optional)<input id="dt" type="number" min="1" value="'+(d.term||"")+'"></label><label>Next due date (optional)<input id="dd" type="date" value="'+(d.due||"")+'"></label><label>Note<input id="dn" maxlength="60" value="'+e(d.note||"")+'"></label><p class="err" id="er"></p>',
     function(){
       var w = $("#dw").value.trim(), a = parseFloat($("#da").value), rt = parseFloat($("#dr").value)||0, n = parseInt($("#dt").value)||0;
-      if(!w || !(a>0)){ $("#er").textContent = "Add a name and an amount above 0."; return false; }
+      if(!w || !(a>0) || !isFinite(a)){ $("#er").textContent = "Add a name and an amount above 0."; return false; }
+      if(rt<0 || n<0){ $("#er").textContent = "Rate and term cannot be negative."; return false; }
+      if($("#dd").value && !validDate($("#dd").value)){ $("#er").textContent = "Pick a valid due date."; return false; }
+      if(id && a < (d.paid||0)){ $("#er").textContent = "Amount cannot be less than already paid ("+$m(d.paid)+")."; return false; }
       var r = rt/1200, emi = n ? Math.round((r?a*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):a/n)*100)/100 : 0;
       var o = { kind:$("#dk").value, who:w, amt:a, rate:rt, term:n, emi:emi, due:$("#dd").value, note:$("#dn").value.trim() };
       if(id) Object.assign(d,o);
@@ -606,11 +638,11 @@ function payModal(id){
     '<label>Amount '+(own?"paid":"received")+'<input id="pa" type="number" min="0" step="0.01" value="'+(d.emi?Math.min(d.emi,Math.round((r+ii)*100)/100):"")+'"></label>'+(own?'<label>Of which interest<input id="pi" type="number" min="0" step="0.01" value="'+ii+'"></label>':'')+'<label>Date<input id="pd" type="date" value="'+td()+'"></label><p class="err" id="er"></p>',
     function(){
       var a = parseFloat($("#pa").value), i = own ? (parseFloat($("#pi").value)||0) : 0, dt = $("#pd").value;
-      if(!(a>0) || i>a || !dt){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
+      if(!(a>0) || !isFinite(a) || i<0 || i>a || !validDate(dt)){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
       d.paid = Math.min(d.amt, d.paid + a - i);
       d.pays.push({ date:dt, amt:a, int:i });
       if(i>0) S.tx.push({ id:uid(), type:"expense", cat:"Interest", amt:i, date:dt, note:"Interest · "+d.who });
-      if(d.emi && d.due && rem(d)>0) d.due = addM(d.due.slice(0,7),1) + "-" + p(Math.min(+d.due.slice(8),28));
+      if(d.emi && d.due && rem(d)>0){ var nm = addM(d.due.slice(0,7),1), ld = new Date(+nm.slice(0,4), +nm.slice(5,7), 0).getDate(); d.due = nm + "-" + p(Math.min(+d.due.slice(8), ld)); }
       var sd = rem(d) <= 0;
       persist(sd ? "Fully settled 🎉" : "Payment recorded");
       if(sd) confetti();
@@ -628,7 +660,7 @@ function topupModal(id){
     '<label>Note (optional)<input id="tn" maxlength="60" placeholder="e.g. For groceries"></label><p class="err" id="er"></p>',
     function(){
       var a = parseFloat($("#ta").value), dt = $("#td2").value;
-      if(!(a>0) || !dt){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
+      if(!(a>0) || !isFinite(a) || !validDate(dt)){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
       a = Math.round(a*100)/100;
       if(!Array.isArray(d.adds)) d.adds = [];
       d.amt = Math.round((d.amt + a)*100)/100;
@@ -698,6 +730,16 @@ function exportCSV(){
   toast("CSV downloaded!");
 }
 
+function exportJSONFile(){
+  var blob = new Blob([JSON.stringify(S, null, 2)], { type:"application/json;charset=utf-8;" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Ledger-Backup-"+td()+".json";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+  markExported();
+  toast("Backup file downloaded!");
+}
 function scrollMainToTop(){
   var m = $("#main");
   if(m){
