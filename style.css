@@ -1414,88 +1414,197 @@ main{padding-bottom:150px}
   .ov-btn-ic{width:40px;padding:0}
 }
 
-/* ==================== CLAY THEME OVERRIDES (SCOPED) ====================
-   Strictly scoped to html[data-style="clay"] (set by applyTheme() when
-   S.style === "clay"). Leaves Glass and all other styles/themes untouched. */
+/* ==================== CLAYMORPHISM.md DESIGN SPEC (SCOPED) ====================
+   Strictly scoped to html:root[data-style="clay"] (set by applyTheme() when
+   S.style === "clay"). Leaves Glass and all other styles/themes untouched.
+   Follows CLAYMORPHISM.md tokens, radii, hue-keyed shadows, and recipes verbatim. */
 html:root[data-style="clay"] {
-  --c3d-bg: #EAE6F8;
-  --c3d-ink: #1E1B4B;
-  --c3d-mu: #4B4670;
-  --c3d-card: #FFFFFF;
-  --c3d-pink: #FFD6E0;
-  --c3d-mint: #C7F9CC;
-  --c3d-sky: #CDE7FF;
-  --c3d-input: #F2EFFB;
-  --c3d-btn-bg: #6D5CE7;
-  --c3d-btn-fg: #FFFFFF;
-  --c3d-card-sh:
-    0 20px 35px -10px rgba(76, 29, 149, 0.18),
-    inset -8px -8px 16px rgba(76, 29, 149, 0.12),
-    inset 8px 8px 16px rgba(255, 255, 255, 0.9);
-  --c3d-btn-sh:
-    0 12px 24px -6px rgba(76, 29, 149, 0.25),
-    inset -5px -5px 10px rgba(0, 0, 0, 0.15),
-    inset 5px 5px 10px rgba(255, 255, 255, 0.7);
-  --c3d-inset-sh:
-    inset 6px 6px 12px rgba(76, 29, 149, 0.2),
-    inset -6px -6px 12px rgba(255, 255, 255, 0.8);
+  /* 1. Color tokens (verbatim) */
+  --bg-app: #F7F5FB;
+  --bg-raised: #FFFFFF;
+
+  --surface-lavender: #B8A6FF;
+  --surface-sky: #9EC9F0;
+  --surface-mint: #7DD4A8;
+  --surface-peach: #FFB59E;
+  --surface-pink: #F5B8D0;
+  --surface-lemon: #F5D77A;
+
+  --action-primary: #FF7A6B;
+  --action-on: #FFFFFF;
+  --status-active: #7DD4A8;
+  --status-pending: #F5D77A;
+  --status-archived: #C9B5FF;
+
+  --text-strong: #2E2A3F;
+  --text-muted: #6B6580;
+
+  /* 2. Radius tokens */
+  --r-card: 28px;
+  --r-button: 18px;
+  --r-chip: 999px;
+  --r-input: 16px;
+  --r-icon: 20px;
+
+  /* 4. Hue-keyed darkened RGB channels (~15% darker than surface, never gray) */
+  --h-white: 172, 158, 214;
+  --h-lavender: 140, 108, 255;
+  --h-sky: 112, 162, 212;
+  --h-mint: 82, 178, 132;
+  --h-peach: 224, 142, 118;
+  --h-pink: 212, 138, 170;
+  --h-lemon: 214, 178, 72;
+  --h-coral: 255, 90, 75;
+  --h-archived: 162, 134, 224;
+
+  /* Shadow helpers — full L1 recipe */
+  --sh-white: 8px 8px 24px rgba(var(--h-white), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-white), 0.30);
+  --sh-white-soft: 8px 8px 24px rgba(var(--h-white), 0.25), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-white), 0.22);
+  --sh-white-l2: 12px 12px 32px rgba(var(--h-white), 0.35), -12px -12px 32px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-white), 0.30);
+
+  --sh-lavender: 8px 8px 24px rgba(var(--h-lavender), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-lavender), 0.30);
+  --sh-lavender-soft: 8px 8px 24px rgba(var(--h-lavender), 0.25), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-lavender), 0.22);
+  --sh-sky: 8px 8px 24px rgba(var(--h-sky), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-sky), 0.30);
+  --sh-mint: 8px 8px 24px rgba(var(--h-mint), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-mint), 0.30);
+  --sh-peach: 8px 8px 24px rgba(var(--h-peach), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-peach), 0.30);
+  --sh-pink: 8px 8px 24px rgba(var(--h-pink), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-pink), 0.30);
+  --sh-lemon: 8px 8px 24px rgba(var(--h-lemon), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-lemon), 0.30);
+  --sh-coral: 8px 8px 24px rgba(var(--h-coral), 0.35), -8px -8px 24px rgba(255, 255, 255, 0.6), inset 4px 4px 8px rgba(255, 255, 255, 0.5), inset -6px -6px 12px rgba(var(--h-coral), 0.30);
+  --sh-coral-active: 4px 4px 12px rgba(var(--h-coral), 0.35), -4px -4px 12px rgba(255, 255, 255, 0.6), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-coral), 0.30);
+
+  /* Half-strength shadows for chips & subtle inner clay tiles */
+  --sh-chip-mint: 4px 4px 12px rgba(var(--h-mint), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-mint), 0.15);
+  --sh-chip-lemon: 4px 4px 12px rgba(var(--h-lemon), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-lemon), 0.15);
+  --sh-chip-archived: 4px 4px 12px rgba(var(--h-archived), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-archived), 0.15);
+  --sh-chip-sky: 4px 4px 12px rgba(var(--h-sky), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-sky), 0.15);
+  --sh-chip-peach: 4px 4px 12px rgba(var(--h-peach), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-peach), 0.15);
+  --sh-chip-pink: 4px 4px 12px rgba(var(--h-pink), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-pink), 0.15);
+  --sh-chip-white: 4px 4px 12px rgba(var(--h-white), 0.18), -4px -4px 12px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(255, 255, 255, 0.5), inset -3px -3px 6px rgba(var(--h-white), 0.15);
+  --sh-chip-white-active: 2px 2px 6px rgba(var(--h-white), 0.22), -2px -2px 6px rgba(255, 255, 255, 0.55), inset 2px 2px 4px rgba(var(--h-white), 0.22), inset -2px -2px 4px rgba(255, 255, 255, 0.5);
+
+  /* Input pressed-inward well (inset only, no outer drop) */
+  --sh-well: inset 3px 3px 8px rgba(var(--h-white), 0.2), inset -3px -3px 8px #FFFFFF;
+
+  /* Map existing app semantic vars inside Clay so JS inline styles stay harmonious */
+  --ink: var(--text-strong);
+  --mu: var(--text-muted);
+  --ac: var(--action-primary);
+  --acs: var(--surface-lavender);
+  --in: #1B7A4F;
+  --ex: #B9382C;
+  --wa: #8F6400;
+  --b0: var(--bg-app);
+  --sf: var(--bg-raised);
+  --sf2: var(--bg-raised);
+  --clay-text-hero: #2E2A3F;
+  --clay-text-hero-mu: #3D355A;
 }
 
-/* Dark / Ocean mode compatibility while Clay is selected */
+/* Harmonious Dark / Ocean adaptation when Dark mode is toggled while in Clay */
 html:root[data-style="clay"][data-theme="dark"],
 html:root[data-style="clay"][data-theme="ocean"] {
-  --c3d-bg: #1B1830;
-  --c3d-ink: #F5F3FF;
-  --c3d-mu: #C4BFE0;
-  --c3d-card: #282342;
-  --c3d-pink: #4A2B45;
-  --c3d-mint: #21423A;
-  --c3d-sky: #233859;
-  --c3d-input: #1E1A33;
-  --c3d-card-sh:
-    0 20px 35px -10px rgba(9, 6, 20, 0.55),
-    inset -8px -8px 16px rgba(9, 6, 20, 0.48),
-    inset 8px 8px 16px rgba(255, 255, 255, 0.08);
-  --c3d-btn-sh:
-    0 12px 24px -6px rgba(9, 6, 20, 0.52),
-    inset -5px -5px 10px rgba(0, 0, 0, 0.35),
-    inset 5px 5px 10px rgba(255, 255, 255, 0.16);
-  --c3d-inset-sh:
-    inset 6px 6px 12px rgba(9, 6, 20, 0.58),
-    inset -6px -6px 12px rgba(255, 255, 255, 0.07);
+  --bg-app: #1A1628;
+  --bg-raised: #26213A;
+  --surface-lavender: #3B3160;
+  --surface-sky: #253D56;
+  --surface-mint: #1E4438;
+  --surface-peach: #4A2D28;
+  --surface-pink: #48293D;
+  --surface-lemon: #463B1E;
+  --status-active: #1E4438;
+  --status-pending: #463B1E;
+  --status-archived: #3B3160;
+  --text-strong: #F5F3FB;
+  --text-muted: #B8B2CC;
+  --ink: var(--text-strong);
+  --mu: var(--text-muted);
+  --in: #7DD4A8;
+  --ex: #FFB59E;
+  --wa: #F5D77A;
+  --clay-text-hero: #F5F3FB;
+  --clay-text-hero-mu: #DCD6F2;
+
+  --sh-white: 8px 8px 24px rgba(10, 7, 22, 0.55), -8px -8px 24px rgba(255, 255, 255, 0.04), inset 4px 4px 8px rgba(255, 255, 255, 0.08), inset -6px -6px 12px rgba(10, 7, 22, 0.45);
+  --sh-white-soft: 8px 8px 24px rgba(10, 7, 22, 0.42), -8px -8px 24px rgba(255, 255, 255, 0.04), inset 4px 4px 8px rgba(255, 255, 255, 0.07), inset -6px -6px 12px rgba(10, 7, 22, 0.35);
+  --sh-white-l2: 12px 12px 32px rgba(10, 7, 22, 0.6), -12px -12px 32px rgba(255, 255, 255, 0.04), inset 4px 4px 8px rgba(255, 255, 255, 0.08), inset -6px -6px 12px rgba(10, 7, 22, 0.45);
+  --sh-lavender: 8px 8px 24px rgba(18, 12, 42, 0.6), -8px -8px 24px rgba(184, 166, 255, 0.06), inset 4px 4px 8px rgba(184, 166, 255, 0.14), inset -6px -6px 12px rgba(18, 12, 42, 0.5);
+  --sh-lavender-soft: 8px 8px 24px rgba(18, 12, 42, 0.45), -8px -8px 24px rgba(184, 166, 255, 0.05), inset 4px 4px 8px rgba(184, 166, 255, 0.12), inset -6px -6px 12px rgba(18, 12, 42, 0.38);
+  --sh-sky: 8px 8px 24px rgba(10, 22, 38, 0.55), -8px -8px 24px rgba(158, 201, 240, 0.05), inset 4px 4px 8px rgba(158, 201, 240, 0.12), inset -6px -6px 12px rgba(10, 22, 38, 0.45);
+  --sh-mint: 8px 8px 24px rgba(8, 24, 18, 0.55), -8px -8px 24px rgba(125, 212, 168, 0.05), inset 4px 4px 8px rgba(125, 212, 168, 0.12), inset -6px -6px 12px rgba(8, 24, 18, 0.45);
+  --sh-peach: 8px 8px 24px rgba(28, 12, 10, 0.55), -8px -8px 24px rgba(255, 181, 158, 0.05), inset 4px 4px 8px rgba(255, 181, 158, 0.12), inset -6px -6px 12px rgba(28, 12, 10, 0.45);
+  --sh-pink: 8px 8px 24px rgba(28, 10, 22, 0.55), -8px -8px 24px rgba(245, 184, 208, 0.05), inset 4px 4px 8px rgba(245, 184, 208, 0.12), inset -6px -6px 12px rgba(28, 10, 22, 0.45);
+  --sh-lemon: 8px 8px 24px rgba(26, 20, 6, 0.55), -8px -8px 24px rgba(245, 215, 122, 0.05), inset 4px 4px 8px rgba(245, 215, 122, 0.12), inset -6px -6px 12px rgba(26, 20, 6, 0.45);
+  --sh-coral: 8px 8px 24px rgba(180, 50, 38, 0.42), -8px -8px 24px rgba(255, 255, 255, 0.05), inset 4px 4px 8px rgba(255, 255, 255, 0.35), inset -6px -6px 12px rgba(180, 50, 38, 0.35);
+  --sh-coral-active: 4px 4px 12px rgba(180, 50, 38, 0.42), -4px -4px 12px rgba(255, 255, 255, 0.05), inset 2px 2px 4px rgba(255, 255, 255, 0.35), inset -3px -3px 6px rgba(180, 50, 38, 0.35);
+  --sh-chip-mint: 4px 4px 12px rgba(8, 24, 18, 0.4), -4px -4px 12px rgba(125, 212, 168, 0.04), inset 2px 2px 4px rgba(125, 212, 168, 0.1), inset -3px -3px 6px rgba(8, 24, 18, 0.35);
+  --sh-chip-lemon: 4px 4px 12px rgba(26, 20, 6, 0.4), -4px -4px 12px rgba(245, 215, 122, 0.04), inset 2px 2px 4px rgba(245, 215, 122, 0.1), inset -3px -3px 6px rgba(26, 20, 6, 0.35);
+  --sh-chip-archived: 4px 4px 12px rgba(18, 12, 42, 0.4), -4px -4px 12px rgba(184, 166, 255, 0.04), inset 2px 2px 4px rgba(184, 166, 255, 0.1), inset -3px -3px 6px rgba(18, 12, 42, 0.35);
+  --sh-chip-sky: 4px 4px 12px rgba(10, 22, 38, 0.4), -4px -4px 12px rgba(158, 201, 240, 0.04), inset 2px 2px 4px rgba(158, 201, 240, 0.1), inset -3px -3px 6px rgba(10, 22, 38, 0.35);
+  --sh-chip-peach: 4px 4px 12px rgba(28, 12, 10, 0.4), -4px -4px 12px rgba(255, 181, 158, 0.04), inset 2px 2px 4px rgba(255, 181, 158, 0.1), inset -3px -3px 6px rgba(28, 12, 10, 0.35);
+  --sh-chip-pink: 4px 4px 12px rgba(28, 10, 22, 0.4), -4px -4px 12px rgba(245, 184, 208, 0.04), inset 2px 2px 4px rgba(245, 184, 208, 0.1), inset -3px -3px 6px rgba(28, 10, 22, 0.35);
+  --sh-chip-white: 4px 4px 12px rgba(10, 7, 22, 0.4), -4px -4px 12px rgba(255, 255, 255, 0.04), inset 2px 2px 4px rgba(255, 255, 255, 0.08), inset -3px -3px 6px rgba(10, 7, 22, 0.35);
+  --sh-chip-white-active: 2px 2px 6px rgba(10, 7, 22, 0.4), -2px -2px 6px rgba(255, 255, 255, 0.04), inset 2px 2px 4px rgba(10, 7, 22, 0.35), inset -2px -2px 4px rgba(255, 255, 255, 0.06);
+  --sh-well: inset 3px 3px 8px rgba(10, 7, 22, 0.52), inset -3px -3px 8px rgba(255, 255, 255, 0.05);
 }
+
 @media (prefers-color-scheme: dark) {
   html:root[data-style="clay"]:not([data-theme="light"]):not([data-theme="frost"]):not([data-theme="ocean"]) {
-    --c3d-bg: #1B1830;
-    --c3d-ink: #F5F3FF;
-    --c3d-mu: #C4BFE0;
-    --c3d-card: #282342;
-    --c3d-pink: #4A2B45;
-    --c3d-mint: #21423A;
-    --c3d-sky: #233859;
-    --c3d-input: #1E1A33;
-    --c3d-card-sh:
-      0 20px 35px -10px rgba(9, 6, 20, 0.55),
-      inset -8px -8px 16px rgba(9, 6, 20, 0.48),
-      inset 8px 8px 16px rgba(255, 255, 255, 0.08);
-    --c3d-btn-sh:
-      0 12px 24px -6px rgba(9, 6, 20, 0.52),
-      inset -5px -5px 10px rgba(0, 0, 0, 0.35),
-      inset 5px 5px 10px rgba(255, 255, 255, 0.16);
-    --c3d-inset-sh:
-      inset 6px 6px 12px rgba(9, 6, 20, 0.58),
-      inset -6px -6px 12px rgba(255, 255, 255, 0.07);
+    --bg-app: #1A1628;
+    --bg-raised: #26213A;
+    --surface-lavender: #3B3160;
+    --surface-sky: #253D56;
+    --surface-mint: #1E4438;
+    --surface-peach: #4A2D28;
+    --surface-pink: #48293D;
+    --surface-lemon: #463B1E;
+    --status-active: #1E4438;
+    --status-pending: #463B1E;
+    --status-archived: #3B3160;
+    --text-strong: #F5F3FB;
+    --text-muted: #B8B2CC;
+    --ink: var(--text-strong);
+    --mu: var(--text-muted);
+    --in: #7DD4A8;
+    --ex: #FFB59E;
+    --wa: #F5D77A;
+    --clay-text-hero: #F5F3FB;
+    --clay-text-hero-mu: #DCD6F2;
+    --sh-white: 8px 8px 24px rgba(10, 7, 22, 0.55), -8px -8px 24px rgba(255, 255, 255, 0.04), inset 4px 4px 8px rgba(255, 255, 255, 0.08), inset -6px -6px 12px rgba(10, 7, 22, 0.45);
+    --sh-white-soft: 8px 8px 24px rgba(10, 7, 22, 0.42), -8px -8px 24px rgba(255, 255, 255, 0.04), inset 4px 4px 8px rgba(255, 255, 255, 0.07), inset -6px -6px 12px rgba(10, 7, 22, 0.35);
+    --sh-white-l2: 12px 12px 32px rgba(10, 7, 22, 0.6), -12px -12px 32px rgba(255, 255, 255, 0.04), inset 4px 4px 8px rgba(255, 255, 255, 0.08), inset -6px -6px 12px rgba(10, 7, 22, 0.45);
+    --sh-lavender: 8px 8px 24px rgba(18, 12, 42, 0.6), -8px -8px 24px rgba(184, 166, 255, 0.06), inset 4px 4px 8px rgba(184, 166, 255, 0.14), inset -6px -6px 12px rgba(18, 12, 42, 0.5);
+    --sh-lavender-soft: 8px 8px 24px rgba(18, 12, 42, 0.45), -8px -8px 24px rgba(184, 166, 255, 0.05), inset 4px 4px 8px rgba(184, 166, 255, 0.12), inset -6px -6px 12px rgba(18, 12, 42, 0.38);
+    --sh-sky: 8px 8px 24px rgba(10, 22, 38, 0.55), -8px -8px 24px rgba(158, 201, 240, 0.05), inset 4px 4px 8px rgba(158, 201, 240, 0.12), inset -6px -6px 12px rgba(10, 22, 38, 0.45);
+    --sh-mint: 8px 8px 24px rgba(8, 24, 18, 0.55), -8px -8px 24px rgba(125, 212, 168, 0.05), inset 4px 4px 8px rgba(125, 212, 168, 0.12), inset -6px -6px 12px rgba(8, 24, 18, 0.45);
+    --sh-peach: 8px 8px 24px rgba(28, 12, 10, 0.55), -8px -8px 24px rgba(255, 181, 158, 0.05), inset 4px 4px 8px rgba(255, 181, 158, 0.12), inset -6px -6px 12px rgba(28, 12, 10, 0.45);
+    --sh-pink: 8px 8px 24px rgba(28, 10, 22, 0.55), -8px -8px 24px rgba(245, 184, 208, 0.05), inset 4px 4px 8px rgba(245, 184, 208, 0.12), inset -6px -6px 12px rgba(28, 10, 22, 0.45);
+    --sh-lemon: 8px 8px 24px rgba(26, 20, 6, 0.55), -8px -8px 24px rgba(245, 215, 122, 0.05), inset 4px 4px 8px rgba(245, 215, 122, 0.12), inset -6px -6px 12px rgba(26, 20, 6, 0.45);
+    --sh-coral: 8px 8px 24px rgba(180, 50, 38, 0.42), -8px -8px 24px rgba(255, 255, 255, 0.05), inset 4px 4px 8px rgba(255, 255, 255, 0.35), inset -6px -6px 12px rgba(180, 50, 38, 0.35);
+    --sh-coral-active: 4px 4px 12px rgba(180, 50, 38, 0.42), -4px -4px 12px rgba(255, 255, 255, 0.05), inset 2px 2px 4px rgba(255, 255, 255, 0.35), inset -3px -3px 6px rgba(180, 50, 38, 0.35);
+    --sh-chip-mint: 4px 4px 12px rgba(8, 24, 18, 0.4), -4px -4px 12px rgba(125, 212, 168, 0.04), inset 2px 2px 4px rgba(125, 212, 168, 0.1), inset -3px -3px 6px rgba(8, 24, 18, 0.35);
+    --sh-chip-lemon: 4px 4px 12px rgba(26, 20, 6, 0.4), -4px -4px 12px rgba(245, 215, 122, 0.04), inset 2px 2px 4px rgba(245, 215, 122, 0.1), inset -3px -3px 6px rgba(26, 20, 6, 0.35);
+    --sh-chip-archived: 4px 4px 12px rgba(18, 12, 42, 0.4), -4px -4px 12px rgba(184, 166, 255, 0.04), inset 2px 2px 4px rgba(184, 166, 255, 0.1), inset -3px -3px 6px rgba(18, 12, 42, 0.35);
+    --sh-chip-sky: 4px 4px 12px rgba(10, 22, 38, 0.4), -4px -4px 12px rgba(158, 201, 240, 0.04), inset 2px 2px 4px rgba(158, 201, 240, 0.1), inset -3px -3px 6px rgba(10, 22, 38, 0.35);
+    --sh-chip-peach: 4px 4px 12px rgba(28, 12, 10, 0.4), -4px -4px 12px rgba(255, 181, 158, 0.04), inset 2px 2px 4px rgba(255, 181, 158, 0.1), inset -3px -3px 6px rgba(28, 12, 10, 0.35);
+    --sh-chip-pink: 4px 4px 12px rgba(28, 10, 22, 0.4), -4px -4px 12px rgba(245, 184, 208, 0.04), inset 2px 2px 4px rgba(245, 184, 208, 0.1), inset -3px -3px 6px rgba(28, 10, 22, 0.35);
+    --sh-chip-white: 4px 4px 12px rgba(10, 7, 22, 0.4), -4px -4px 12px rgba(255, 255, 255, 0.04), inset 2px 2px 4px rgba(255, 255, 255, 0.08), inset -3px -3px 6px rgba(10, 7, 22, 0.35);
+    --sh-chip-white-active: 2px 2px 6px rgba(10, 7, 22, 0.4), -2px -2px 6px rgba(255, 255, 255, 0.04), inset 2px 2px 4px rgba(10, 7, 22, 0.35), inset -2px -2px 4px rgba(255, 255, 255, 0.06);
+    --sh-well: inset 3px 3px 8px rgba(10, 7, 22, 0.52), inset -3px -3px 8px rgba(255, 255, 255, 0.05);
   }
 }
 
-/* 1. Soft pastel background & rounded font */
+/* == L0 Background & Section 6 Typography == */
 html:root[data-style="clay"],
 html:root[data-style="clay"] body {
-  background: var(--c3d-bg);
-  background-color: var(--c3d-bg);
+  background: var(--bg-app);
+  background-color: var(--bg-app);
   background-image: none;
-  color: var(--c3d-ink);
-  font-family: 'Nunito', 'Plus Jakarta Sans', 'Quicksand', 'Figtree', system-ui, sans-serif;
+  color: var(--text-strong);
+  font-family: 'Nunito', 'Quicksand', 'Outfit', 'Fredoka', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
 }
 html:root[data-style="clay"] .orbs { display: none; }
 html:root[data-style="clay"] h1,
@@ -1503,212 +1612,351 @@ html:root[data-style="clay"] h2,
 html:root[data-style="clay"] h3,
 html:root[data-style="clay"] .big2,
 html:root[data-style="clay"] .hb {
-  color: var(--c3d-ink);
-  font-family: 'Nunito', 'Plus Jakarta Sans', 'Quicksand', 'Figtree', system-ui, sans-serif;
+  font-family: 'Nunito', 'Quicksand', 'Outfit', 'Fredoka', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: var(--text-strong);
 }
+html:root[data-style="clay"] h1 { font-size: clamp(24px, 6vw, 32px); }
+html:root[data-style="clay"] h2 { font-size: 22px; }
 html:root[data-style="clay"] .mu,
 html:root[data-style="clay"] .tx-sub,
-html:root[data-style="clay"] .goal-sub { color: var(--c3d-mu); }
-
-/* 2. Cards, Panels & Containers — opaque pastel fills, no border/blur, 32px radius, 3-layer clay shadow */
-html:root[data-style="clay"] .card,
-html:root[data-style="clay"] .mn,
-html:root[data-style="clay"] .sheet,
-html:root[data-style="clay"] #nav,
-html:root[data-style="clay"] .user-card,
-html:root[data-style="clay"] .gselect-menu,
-html:root[data-style="clay"] #toast,
-html:root[data-style="clay"] .hero,
-html:root[data-style="clay"] .hs div,
-html:root[data-style="clay"] .split-item,
-html:root[data-style="clay"] .sm3 div {
-  border: 0;
-  border-radius: 32px;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background: var(--c3d-card);
-  color: var(--c3d-ink);
-  box-shadow: var(--c3d-card-sh);
+html:root[data-style="clay"] .goal-sub,
+html:root[data-style="clay"] small {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
 }
-html:root[data-style="clay"] .card::before,
-html:root[data-style="clay"] .card::after {
-  content: none;
-  display: none;
-}
-
-/* Solid opaque pastel fills across key containers */
-html:root[data-style="clay"] .hero {
-  background: var(--c3d-sky);
-  text-shadow: none;
-}
-html:root[data-style="clay"] .hero small,
-html:root[data-style="clay"] .hero-sub,
-html:root[data-style="clay"] .hero-pace {
-  color: var(--c3d-mu);
-  opacity: 1;
-}
-html:root[data-style="clay"] .hs div:nth-child(1) { background: var(--c3d-mint); }
-html:root[data-style="clay"] .hs div:nth-child(2) { background: var(--c3d-pink); }
-html:root[data-style="clay"] .hs div:nth-child(3) { background: var(--c3d-card); }
-html:root[data-style="clay"] .hs div b,
-html:root[data-style="clay"] .hs div span { color: var(--c3d-ink); }
-
-html:root[data-style="clay"] .split-item:nth-child(1) { background: var(--c3d-sky); }
-html:root[data-style="clay"] .split-item:nth-child(2) { background: var(--c3d-pink); }
-html:root[data-style="clay"] .split-item:nth-child(3) { background: var(--c3d-mint); }
-html:root[data-style="clay"] .split-item:nth-child(4) { background: var(--c3d-card); }
-html:root[data-style="clay"] .sm3 div:nth-child(1) { background: var(--c3d-pink); }
-html:root[data-style="clay"] .sm3 div:nth-child(2) { background: var(--c3d-mint); }
-html:root[data-style="clay"] .sm3 div:nth-child(3) { background: var(--c3d-sky); }
-
-/* Keep Debts wallet cards cohesive with the pastel Clay system & high-contrast labels */
-html:root[data-style="clay"] .wallet-card,
-html:root[data-style="clay"] .wallet-card.owe,
-html:root[data-style="clay"] .wallet-card.lent {
-  border: 0;
-  border-radius: 32px;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background: var(--c3d-sky);
-  color: var(--c3d-ink);
-  box-shadow: var(--c3d-card-sh);
-}
-html:root[data-style="clay"] .wallet-card.owe { background: var(--c3d-pink); }
-html:root[data-style="clay"] .wallet-card.lent { background: var(--c3d-mint); }
-html:root[data-style="clay"] .wallet-card::before { content: none; display: none; }
-html:root[data-style="clay"] .wallet-card small,
-html:root[data-style="clay"] .wallet-card .wallet-meta span,
-html:root[data-style="clay"] .wallet-card .debt-label { color: var(--c3d-mu); opacity: 1; }
-html:root[data-style="clay"] .wallet-card .avatar {
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--c3d-ink);
-  border: 0;
-  box-shadow: var(--c3d-btn-sh);
-}
-html:root[data-style="clay"] .wallet-card .ib {
-  background: var(--c3d-card);
-  color: var(--c3d-ink);
-}
-html:root[data-style="clay"] .wallet-card .ib.dg {
-  background: var(--c3d-card);
-  color: #881337;
-}
-
-/* 3. Chunky Buttons & Style Toggle — border-radius: 20px, no border, squishy :active */
-html:root[data-style="clay"] .btn,
-html:root[data-style="clay"] .ov-btn,
-html:root[data-style="clay"] .fab,
-html:root[data-style="clay"] .chip,
-html:root[data-style="clay"] .q-chip,
-html:root[data-style="clay"] .cat-chip,
-html:root[data-style="clay"] .q-cat,
-html:root[data-style="clay"] .trend-tab,
-html:root[data-style="clay"] .seg button,
-html:root[data-style="clay"] nav button[aria-current="page"],
-html:root[data-style="clay"] .mn button,
-html:root[data-style="clay"] .ib,
-html:root[data-style="clay"] .gselect-opt.on {
-  border: 0;
-  border-radius: 20px;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: var(--c3d-btn-sh);
-  font-family: 'Nunito', 'Plus Jakarta Sans', 'Quicksand', 'Figtree', system-ui, sans-serif;
-  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background 0.18s ease;
-}
-html:root[data-style="clay"] .btn,
-html:root[data-style="clay"] .fab,
-html:root[data-style="clay"] .cat-chip[aria-pressed="true"],
-html:root[data-style="clay"] .q-cat[aria-pressed="true"],
-html:root[data-style="clay"] .q-modes .q-chip[aria-pressed="true"] {
-  background: var(--c3d-btn-bg);
-  color: var(--c3d-btn-fg);
-}
-html:root[data-style="clay"] .btn.ghost,
-html:root[data-style="clay"] .ov-btn,
-html:root[data-style="clay"] .mn button,
-html:root[data-style="clay"] .ib,
-html:root[data-style="clay"] .cat-chip,
-html:root[data-style="clay"] .trend-tab[aria-pressed="true"],
-html:root[data-style="clay"] .seg button[aria-pressed="true"] {
-  background: var(--c3d-card);
-  color: var(--c3d-ink);
-}
-html:root[data-style="clay"] .chip,
-html:root[data-style="clay"] .q-chip {
-  background: var(--c3d-sky);
-  color: var(--c3d-ink);
-}
-html:root[data-style="clay"] .chip.dg,
-html:root[data-style="clay"] .ib.dg {
-  background: var(--c3d-pink);
-  color: #881337;
-}
-html:root[data-style="clay"] .q-cat:nth-child(4n+1) { background: var(--c3d-sky); color: var(--c3d-ink); }
-html:root[data-style="clay"] .q-cat:nth-child(4n+2) { background: var(--c3d-mint); color: var(--c3d-ink); }
-html:root[data-style="clay"] .q-cat:nth-child(4n+3) { background: var(--c3d-pink); color: var(--c3d-ink); }
-html:root[data-style="clay"] .q-cat:nth-child(4n)   { background: var(--c3d-card); color: var(--c3d-ink); }
-html:root[data-style="clay"] nav button[aria-current="page"] {
-  background: var(--c3d-sky);
-  color: var(--c3d-ink);
-}
-
-/* Squishy :active click effect */
-html:root[data-style="clay"] .btn:active,
-html:root[data-style="clay"] .ov-btn:active,
-html:root[data-style="clay"] .fab:active,
-html:root[data-style="clay"] .chip:active,
-html:root[data-style="clay"] .q-chip:active,
-html:root[data-style="clay"] .cat-chip:active,
-html:root[data-style="clay"] .q-cat:active,
-html:root[data-style="clay"] .trend-tab:active,
-html:root[data-style="clay"] .seg button:active,
-html:root[data-style="clay"] nav button:active,
-html:root[data-style="clay"] .mn button:active,
-html:root[data-style="clay"] .ib:active {
-  transform: scale(0.96);
-  box-shadow: var(--c3d-inset-sh);
-}
-
-/* 4. Inputs, Form Fields & Indented Wells — border-radius: 18px, no border, pressed inset shadow */
-html:root[data-style="clay"] input,
-html:root[data-style="clay"] select,
-html:root[data-style="clay"] textarea,
-html:root[data-style="clay"] .gselect-btn,
-html:root[data-style="clay"] .hero-bar,
-html:root[data-style="clay"] .tr,
-html:root[data-style="clay"] .split-bar,
-html:root[data-style="clay"] .seg,
-html:root[data-style="clay"] .trend-tabs,
-html:root[data-style="clay"] .split-cap {
-  border: 0;
-  border-radius: 18px;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background: var(--c3d-input);
-  color: var(--c3d-ink);
-  box-shadow: var(--c3d-inset-sh);
-}
-html:root[data-style="clay"] .hero-bar i { background: var(--c3d-btn-bg); border-radius: 18px; }
-html:root[data-style="clay"] input::placeholder,
-html:root[data-style="clay"] textarea::placeholder { color: var(--c3d-mu); }
-html:root[data-style="clay"] .ic {
-  border: 0;
-  border-radius: 20px;
-  box-shadow: var(--c3d-btn-sh);
-}
-html:root[data-style="clay"] .ic.income { background: var(--c3d-mint); }
-html:root[data-style="clay"] .ic.expense { background: var(--c3d-pink); }
 html:root[data-style="clay"] .hb,
 html:root[data-style="clay"] .am,
 html:root[data-style="clay"] .hs div b,
 html:root[data-style="clay"] .split-item b { font-variant-numeric: tabular-nums; }
+
+/* Breathing room: 16px min gap between clay siblings */
+html:root[data-style="clay"] .grid,
+html:root[data-style="clay"] .g2,
+html:root[data-style="clay"] .split-grid,
+html:root[data-style="clay"] .sm3,
+html:root[data-style="clay"] .hs { gap: 16px; }
+
+/* == L1 Cards & Hero Block (padding 24–28, radius --r-card: 28px, no inner borders) == */
+html:root[data-style="clay"] .card,
+html:root[data-style="clay"] .user-card {
+  border: 0;
+  border-radius: var(--r-card);
+  padding: 24px 28px;
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--sh-white);
+}
+html:root[data-style="clay"] .card::before,
+html:root[data-style="clay"] .card::after { content: none; display: none; }
+
+/* Hero block: primary --surface-lavender (#B8A6FF) with lavender-keyed 4-layer clay shadow */
+html:root[data-style="clay"] .hero {
+  border: 0;
+  border-radius: var(--r-card);
+  padding: 28px;
+  background: var(--surface-lavender);
+  color: var(--clay-text-hero);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--sh-lavender);
+  text-shadow: none;
+}
+html:root[data-style="clay"] .hero .hb { color: var(--clay-text-hero); }
+html:root[data-style="clay"] .hero small,
+html:root[data-style="clay"] .hero-sub,
+html:root[data-style="clay"] .hero-pace {
+  color: var(--clay-text-hero-mu);
+  opacity: 1;
+}
+
+/* Inside hero: keep shallow (half-strength hue-keyed clay, no heavy L3 mush) */
+html:root[data-style="clay"] .hs div {
+  border: 0;
+  border-radius: var(--r-button);
+  padding: 16px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--text-strong);
+}
+html:root[data-style="clay"] .hs div:nth-child(1) { background: var(--surface-mint); box-shadow: var(--sh-chip-mint); }
+html:root[data-style="clay"] .hs div:nth-child(2) { background: var(--surface-peach); box-shadow: var(--sh-chip-peach); }
+html:root[data-style="clay"] .hs div:nth-child(3) { background: var(--surface-sky); box-shadow: var(--sh-chip-sky); }
+html:root[data-style="clay"] .hs div b,
+html:root[data-style="clay"] .hs div span,
+html:root[data-style="clay"] .hs div small { color: var(--text-strong); opacity: 1; }
+
+/* 4-Bucket split items (inside white L1 card): subtle hue-keyed half-strength clay */
+html:root[data-style="clay"] .split-item {
+  border: 0;
+  border-radius: var(--r-card);
+  padding: 20px;
+  color: var(--text-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html:root[data-style="clay"] .split-item:nth-child(1) { background: var(--surface-sky); box-shadow: var(--sh-chip-sky); }
+html:root[data-style="clay"] .split-item:nth-child(2) { background: var(--surface-peach); box-shadow: var(--sh-chip-peach); }
+html:root[data-style="clay"] .split-item:nth-child(3) { background: var(--surface-mint); box-shadow: var(--sh-chip-mint); }
+html:root[data-style="clay"] .split-item:nth-child(4) { background: var(--surface-pink); box-shadow: var(--sh-chip-pink); }
+html:root[data-style="clay"] .split-item b { color: var(--text-strong); }
+
+/* Debts summary cards & wallet cards */
+html:root[data-style="clay"] .sm3 div {
+  border: 0;
+  border-radius: var(--r-card);
+  padding: 20px;
+  color: var(--text-strong);
+}
+html:root[data-style="clay"] .sm3 div:nth-child(1) { background: var(--surface-peach); box-shadow: var(--sh-peach); }
+html:root[data-style="clay"] .sm3 div:nth-child(2) { background: var(--surface-mint); box-shadow: var(--sh-mint); }
+html:root[data-style="clay"] .sm3 div:nth-child(3) { background: var(--surface-sky); box-shadow: var(--sh-sky); }
+
+html:root[data-style="clay"] .wallet-card,
+html:root[data-style="clay"] .wallet-card.owe,
+html:root[data-style="clay"] .wallet-card.lent {
+  border: 0;
+  border-radius: var(--r-card);
+  padding: 24px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--text-strong);
+}
+html:root[data-style="clay"] .wallet-card.owe { background: var(--surface-pink); box-shadow: var(--sh-pink); }
+html:root[data-style="clay"] .wallet-card.lent { background: var(--surface-mint); box-shadow: var(--sh-mint); }
+html:root[data-style="clay"] .wallet-card::before { content: none; display: none; }
+html:root[data-style="clay"] .wallet-card small,
+html:root[data-style="clay"] .wallet-card .wallet-meta span { color: var(--text-strong); opacity: 0.78; }
+html:root[data-style="clay"] .wallet-card .avatar {
+  border: 0;
+  border-radius: var(--r-icon);
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  box-shadow: var(--sh-chip-white);
+}
+
+/* == L2 Floating sheets, menus & toast (offset 12px, blur 32px) == */
+html:root[data-style="clay"] .sheet,
+html:root[data-style="clay"] .gselect-menu,
+html:root[data-style="clay"] #toast {
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--sh-white-l2);
+}
+html:root[data-style="clay"] .sheet { border-radius: var(--r-card) var(--r-card) 0 0; }
+@media (min-width: 640px) { html:root[data-style="clay"] .sheet { border-radius: var(--r-card); } }
+html:root[data-style="clay"] .modal-actions { background: var(--bg-raised); }
+
+/* == Primary Button (one saturated coral #FF7A6B CTA per view, height 54px) == */
+html:root[data-style="clay"] .btn {
+  border: 0;
+  border-radius: var(--r-button);
+  height: 54px;
+  min-height: 54px;
+  padding: 0 24px;
+  font-family: 'Nunito', 'Quicksand', 'Outfit', 'Fredoka', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--action-primary);
+  color: var(--action-on);
+  box-shadow: var(--sh-coral);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+}
+html:root[data-style="clay"] .btn:active {
+  transform: scale(0.97);
+  box-shadow: var(--sh-coral-active);
+}
+
+/* Secondary buttons, FAB (kept secondary so exactly one coral CTA per screen!) */
+html:root[data-style="clay"] .btn.ghost,
+html:root[data-style="clay"] .ov-btn,
+html:root[data-style="clay"] .mn button,
+html:root[data-style="clay"] .ib,
+html:root[data-style="clay"] .q-cat,
+html:root[data-style="clay"] .fab {
+  border: 0;
+  border-radius: var(--r-button);
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--sh-white-soft);
+  font-family: 'Nunito', 'Quicksand', 'Outfit', 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+}
+html:root[data-style="clay"] .fab {
+  background: var(--surface-lavender);
+  color: var(--text-strong);
+  border-radius: var(--r-icon);
+  box-shadow: var(--sh-lavender);
+}
+html:root[data-style="clay"] .btn.ghost:active,
+html:root[data-style="clay"] .ov-btn:active,
+html:root[data-style="clay"] .mn button:active,
+html:root[data-style="clay"] .ib:active,
+html:root[data-style="clay"] .q-cat:active,
+html:root[data-style="clay"] .fab:active {
+  transform: scale(0.97);
+  box-shadow: var(--sh-chip-white-active);
+}
+html:root[data-style="clay"] .ov-btn { min-height: 48px; padding: 0 16px; border-radius: var(--r-button); font-size: 14px; }
+html:root[data-style="clay"] .ov-btn-ic { width: 48px; min-width: 48px; padding: 0; }
+html:root[data-style="clay"] .mn {
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--bg-raised);
+  padding: 4px;
+  box-shadow: var(--sh-white-soft);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html:root[data-style="clay"] .mn button { min-width: 48px; min-height: 48px; border-radius: var(--r-chip); box-shadow: none; background: transparent; }
+html:root[data-style="clay"] .wallet-card .ib { background: var(--bg-raised); color: var(--text-strong); min-width: 44px; min-height: 44px; box-shadow: var(--sh-chip-white); }
+html:root[data-style="clay"] .wallet-card .ib.dg { background: var(--surface-peach); color: var(--text-strong); box-shadow: var(--sh-chip-peach); }
+
+/* == Chips & status pills (999px, 6px 14px, 28–32px tall, 13 semibold, half-strength shadow) == */
+html:root[data-style="clay"] .chip,
+html:root[data-style="clay"] .q-chip,
+html:root[data-style="clay"] .cat-chip,
+html:root[data-style="clay"] .bdg,
+html:root[data-style="clay"] .split-cap {
+  border: 0;
+  border-radius: var(--r-chip);
+  padding: 6px 14px;
+  min-height: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: var(--status-archived);
+  box-shadow: var(--sh-chip-archived);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html:root[data-style="clay"] .bdg.ok,
+html:root[data-style="clay"] .chip.ok { background: var(--status-active); box-shadow: var(--sh-chip-mint); color: var(--text-strong); }
+html:root[data-style="clay"] .bdg.warn { background: var(--status-pending); box-shadow: var(--sh-chip-lemon); color: var(--text-strong); }
+html:root[data-style="clay"] .chip.dg,
+html:root[data-style="clay"] .bdg.bad { background: var(--surface-peach); box-shadow: var(--sh-chip-peach); color: var(--text-strong); }
+html:root[data-style="clay"] .cat-chip { background: var(--bg-raised); box-shadow: var(--sh-chip-white); min-height: 44px; }
+html:root[data-style="clay"] .cat-chip[aria-pressed="true"],
+html:root[data-style="clay"] .q-cat[aria-pressed="true"],
+html:root[data-style="clay"] .q-modes .q-chip[aria-pressed="true"] {
+  background: var(--surface-lavender);
+  color: var(--text-strong);
+  box-shadow: var(--sh-lavender-soft);
+}
+html:root[data-style="clay"] .q-cat { border-radius: var(--r-button); min-height: 48px; }
+html:root[data-style="clay"] .q-cat:nth-child(4n+1) { background: var(--surface-sky); box-shadow: var(--sh-chip-sky); }
+html:root[data-style="clay"] .q-cat:nth-child(4n+2) { background: var(--surface-mint); box-shadow: var(--sh-chip-mint); }
+html:root[data-style="clay"] .q-cat:nth-child(4n+3) { background: var(--surface-peach); box-shadow: var(--sh-chip-peach); }
+html:root[data-style="clay"] .q-cat:nth-child(4n) { background: var(--surface-pink); box-shadow: var(--sh-chip-pink); }
+
+/* == Inputs & Pressed-inward wells (INSET ONLY, no outer drop, radius 16px) == */
+html:root[data-style="clay"] input,
+html:root[data-style="clay"] select,
+html:root[data-style="clay"] textarea,
+html:root[data-style="clay"] .gselect-btn,
+html:root[data-style="clay"] .seg,
+html:root[data-style="clay"] .trend-tabs,
+html:root[data-style="clay"] .tr,
+html:root[data-style="clay"] .split-bar,
+html:root[data-style="clay"] .hero-bar {
+  border: 0;
+  border-radius: var(--r-input);
+  background: var(--bg-app);
+  color: var(--text-strong);
+  box-shadow: var(--sh-well);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html:root[data-style="clay"] input::placeholder,
+html:root[data-style="clay"] textarea::placeholder { color: var(--text-muted); }
+html:root[data-style="clay"] .tr,
+html:root[data-style="clay"] .split-bar,
+html:root[data-style="clay"] .hero-bar,
+html:root[data-style="clay"] .seg,
+html:root[data-style="clay"] .trend-tabs { border-radius: var(--r-chip); }
+html:root[data-style="clay"] .hero-bar { height: 10px; }
+html:root[data-style="clay"] .hero-bar i { background: var(--action-primary); border-radius: var(--r-chip); }
+html:root[data-style="clay"] .seg button,
+html:root[data-style="clay"] .trend-tab { border-radius: var(--r-chip); color: var(--text-muted); font-weight: 600; min-height: 40px; }
+html:root[data-style="clay"] .seg button[aria-pressed="true"],
+html:root[data-style="clay"] .trend-tab[aria-pressed="true"] {
+  background: var(--surface-sky);
+  color: var(--text-strong);
+  box-shadow: var(--sh-chip-sky);
+}
+
+/* == Bottom Nav Bar & Sidebar (#FFFFFF floating pill, one clay shadow, active = coral icon + label) == */
+html:root[data-style="clay"] #nav {
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--bg-raised);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--sh-white);
+}
+html:root[data-style="clay"] nav button {
+  color: var(--text-muted);
+  border-radius: var(--r-button);
+  min-height: 48px;
+  font-weight: 600;
+  background: transparent;
+  box-shadow: none;
+}
+html:root[data-style="clay"] nav button[aria-current="page"] {
+  color: var(--action-primary);
+  background: transparent;
+  box-shadow: none;
+}
+html:root[data-style="clay"] .logo span {
+  background: var(--surface-lavender);
+  color: var(--text-strong);
+  border-radius: var(--r-input);
+  box-shadow: var(--sh-chip-lavender, var(--sh-chip-archived));
+}
+
+/* == App-icon tiles (squircle --r-icon / 16px at 44x44, single --surface-* fill) == */
+html:root[data-style="clay"] .ic {
+  border: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  background: var(--surface-sky);
+  color: var(--text-strong);
+  box-shadow: var(--sh-chip-sky);
+}
+html:root[data-style="clay"] .ic.income { background: var(--surface-mint); box-shadow: var(--sh-chip-mint); }
+html:root[data-style="clay"] .ic.expense { background: var(--surface-peach); box-shadow: var(--sh-chip-peach); }
+html:root[data-style="clay"] .li-acts .ib,
+html:root[data-style="clay"] .ib { color: var(--text-strong); opacity: 1; }
+html:root[data-style="clay"] .am.income { color: var(--in); }
+html:root[data-style="clay"] .am.expense { color: var(--text-strong); }
+
 @media (max-width: 820px) {
   html:root[data-style="clay"] #nav {
-    background: var(--c3d-card);
+    border-radius: var(--r-card);
+    background: var(--bg-raised);
     border: 0;
-    box-shadow: var(--c3d-card-sh);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    box-shadow: var(--sh-white);
   }
+  html:root[data-style="clay"] .card { padding: 24px; }
+  html:root[data-style="clay"] .hero { padding: 20px; }
+  html:root[data-style="clay"] .hs { gap: 8px; }
+  html:root[data-style="clay"] .hs div { padding: 12px 8px; }
+  html:root[data-style="clay"] .hs div b { font-size: 14px; white-space: nowrap; }
+  html:root[data-style="clay"] .hs div span,
+  html:root[data-style="clay"] .hs div small { font-size: 12px; white-space: nowrap; }
+  html:root[data-style="clay"] .ov-btn { min-height: 44px; padding: 0 13px; }
+  html:root[data-style="clay"] .ov-btn-ic { width: 44px; min-width: 44px; padding: 0; }
 }
