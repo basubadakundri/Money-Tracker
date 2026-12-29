@@ -27,7 +27,19 @@ document.addEventListener("click",function(ev){
   else if(a==="del"){
     haptic("danger");
     var rw = el.closest(".swipe-wrap, .li"); if(rw) rw.classList.add("out");
-    setTimeout(function(){ S.tx = S.tx.filter(function(x){ return x.id != id; }); persist("Deleted"); }, rw ? 220 : 0);
+    setTimeout(function(){
+      var idx = S.tx.findIndex(function(x){ return x.id == id; });
+      if(idx<0) return;
+      var removed = S.tx[idx];
+      S.tx.splice(idx,1);
+      persist();
+      toast("Deleted "+(removed.note||removed.cat), "Undo", function(){
+        if(!S.tx.some(function(x){ return x.id == removed.id; })){
+          S.tx.splice(Math.min(idx, S.tx.length), 0, removed);
+          persist("Restored");
+        }
+      });
+    }, rw ? 220 : 0);
   }
   else if(a==="slice"){ V.view="tx"; V.ft="expense"; V.fc=el.dataset.c; V.q=""; render(); scrollMainToTop(); }
   else if(a==="trend"){ V.trendMode = el.dataset.m; render(); }
@@ -99,14 +111,19 @@ document.addEventListener("click",function(ev){
   }
   else if(a==="csv"){ exportCSV(); }
   else if(a==="export"){
-    modal("Export backup",'<p class="mu">Copy this text to keep it safe.</p><textarea readonly id="ex">'+e(JSON.stringify(S))+'</textarea>',function(){
-      var ta = $("#ex");
+    modal("Export backup",'<p class="mu">Download the backup file and keep it safe. You can also copy the text.</p><textarea readonly id="ex">'+e(JSON.stringify(S))+'</textarea><div class="row"><button type="button" class="chip" data-act="exportcopy">Copy text</button></div>',function(){
+      exportJSONFile();
+    },"Download file");
+  }
+  else if(a==="exportcopy"){
+    var ta = $("#ex");
+    if(ta){
       if(navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(ta.value).then(function(){ markExported(); toast("Copied to clipboard!"); });
       } else {
         ta.focus(); ta.select(); document.execCommand("copy"); markExported(); toast("Copied to clipboard!");
       }
-    },"Copy");
+    }
   }
   else if(a==="import"){
     modal("Import backup",'<p class="mu">Paste an exported backup JSON to restore.</p><textarea id="im"></textarea><p class="err" id="er"></p>',function(){
