@@ -9,7 +9,7 @@ assert(css.includes(".ov-seg")&&css.includes("tabular-nums"),"improved clay + cl
 assert(sync.includes("armSyncWatchdog")&&sync.includes("Sync timed out")&&sync.includes("10000")&&sync.includes("12000"),"sync watchdog 10s/12s");
 assert(state.includes("Sync timed out · saved on this device"),"timeout badge text");
 assert(css.includes("Glass wash decisive fix"),"glass wash fix 2 present");
-const gw=css.slice(css.indexOf("Glass wash decisive fix"));
+const gw=css.slice(css.indexOf("Glass wash decisive fix"),css.indexOf("Reference UI 2026-12-29"));
 assert(gw.includes('.card::before')&&gw.includes('content:none;display:none;background:none'),"glass card sheen pseudo-elements removed");
 assert(gw.includes('.orbs{display:none}'),"glass orbs off");
 assert(!gw.includes("radial-gradient"),"no radial sheen in glass wash fix 2");
@@ -18,4 +18,11 @@ assert(gw.includes("background:#162033")&&gw.includes("background:#0f172a"),"dar
 assert(gw.includes(".split-item")&&gw.includes("box-shadow:none"),"split items opaque no crescent shadow");
 assert(gw.includes(".ov-head h1")&&gw.includes("color:var(--ink);opacity:1"),"heading contrast explicit");
 assert(gw.includes("--mu:#475569")&&gw.includes("--mu:#cbd5e1"),"muted contrast light+dark");
+assert(css.includes("Reference UI 2026-12-29"),"reference UI present");
+const ref=css.slice(css.indexOf("Reference UI 2026-12-29"));
+assert(ref.includes("--ref-canvas:#E4EAF3")&&ref.includes("--ref-clay:#F0F4FA"),"ref matte canvas/clay tokens");
+assert(ref.includes("scale(.935)")&&ref.includes("--ref-spring"),"clay-press buttons");
+assert(ref.includes(".split-item:nth-child(1)")&&ref.includes("--ref-sage"),"pastel bucket cards");
+assert(ref.includes("backdrop-filter:blur(20px) saturate(145%)"),"frosted glass chrome");
+assert(ref.includes(".orbs{display:none!important}"),"orbs off, no wash");
 console.log("redesign tests pass");
