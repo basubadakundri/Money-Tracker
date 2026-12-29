@@ -1341,3 +1341,34 @@ body{min-height:100vh;min-height:-webkit-fill-available;min-height:100dvh;backgr
 .sheet input,.sheet select,.sheet textarea{width:100%;box-sizing:border-box}
 .gselect-menu{overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain}
 html,body{overflow-x:hidden;overscroll-behavior-x:none}
+
+/* Bugfix 2026-12-29 (dev): modal fit, FAB, contrast, touch targets, nav */
+.sheet{display:flex;flex-direction:column;max-height:min(92vh,92dvh)}
+.modal-actions{position:sticky;bottom:-26px;padding:12px 0 2px;margin-top:14px;background:linear-gradient(180deg,transparent,var(--sf2) 35%);z-index:2}
+.modal-actions .btn{flex:1;min-height:48px}
+input,select,textarea{font-size:16px}
+.hero small,.hero-sub,.hero-pace{opacity:1;color:#fff}
+.hs div{color:#fff;background:rgba(15,23,42,.28)}
+.wallet-card small,.wallet-card .wallet-meta span{opacity:.92}
+.fab{width:56px;height:56px}
+main{padding-bottom:150px}
+@media(max-width:820px){
+  main{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+  .sheet{max-height:min(94vh,94dvh);padding:20px 18px calc(16px + env(safe-area-inset-bottom,0px))}
+  .modal-actions{bottom:calc(-16px - env(safe-area-inset-bottom,0px))}
+  .q-grid{grid-template-columns:repeat(3,1fr)}
+  .q-cat{flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:9px 4px;font-size:.72rem;min-height:58px}
+  .dn{flex-direction:column;align-items:center}
+  .dn svg{margin:0 auto}
+  .dn>div{width:100%}
+  .trend-tab{min-height:44px;padding:10px 14px}
+  .cat-chip{min-height:44px}
+  .li-acts .ib,.ib{width:44px;height:44px;min-width:44px;min-height:44px}
+  .gselect-row{grid-template-columns:1fr!important}
+  .gselect-txt{white-space:normal}
+  .mt b,.tx-sub{white-space:normal;overflow:visible;text-overflow:clip}
+  .bt .li{padding-right:64px}
+  #nav{background:var(--sf2)}
+  .update-bar{right:84px!important}
+}
+@media(min-width:821px){.update-bar{bottom:28px!important;right:96px!important;left:auto!important;max-width:420px}}
