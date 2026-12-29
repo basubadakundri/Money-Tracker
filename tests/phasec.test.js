@@ -1,0 +1,16 @@
+const assert=require("assert"), SC=require("../js/sync-core.js");
+assert.strictEqual(SC.budgetStatus(1000,500).state,"ok");
+assert.strictEqual(SC.budgetStatus(1000,800).state,"near");
+assert.strictEqual(SC.budgetStatus(1000,1000).state,"near");
+assert.strictEqual(SC.budgetStatus(1000,1001).state,"over");
+assert.strictEqual(SC.budgetStatus(0,500).state,"none");
+assert.strictEqual(SC.dueStatus("2026-12-28","2026-12-29",100),"overdue");
+assert.strictEqual(SC.dueStatus("2027-01-03","2026-12-29",100),"soon");
+assert.strictEqual(SC.dueStatus("2027-02-01","2026-12-29",100),"later");
+assert.strictEqual(SC.dueStatus("2026-12-01","2026-12-29",0),"none");
+let g=SC.goalMonthly(12000,2000,"2027-03","2026-12"); assert.strictEqual(g.months,4); assert.strictEqual(g.perMonth,2500);
+g=SC.goalMonthly(1000,1000,"2027-03","2026-12"); assert.strictEqual(g.done,true);
+g=SC.goalMonthly(1000,0,"","2026-12"); assert.strictEqual(g.perMonth,0); assert.strictEqual(g.left,1000);
+assert.strictEqual(SC.initials("Melvin Dsouza"),"MD");
+assert.strictEqual(SC.initials("Raj"),"R");
+console.log("phasec tests pass");

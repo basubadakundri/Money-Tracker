@@ -31,6 +31,7 @@ function txRow(x,act){
   var modeTag = x.mode ? ' · '+e(x.mode) : '';
   var actsHtml = act ? (
     '<div class="li-acts">'+
+      '<button type="button" class="ib" data-act="dup" data-id="'+x.id+'" aria-label="Repeat transaction" title="Repeat today">⧉</button>'+
       '<button type="button" class="ib edit-btn" data-act="edit" data-id="'+x.id+'" aria-label="Edit transaction">✎</button>'+
       '<button type="button" class="ib del-btn" data-act="del" data-id="'+x.id+'" aria-label="Delete transaction">✕</button>'+
     '</div>'
@@ -44,8 +45,12 @@ function txRow(x,act){
 }
 
 function bRow(c,l,s){
-  var pc = l ? s/l : 0, col = pc>1 ? "var(--ex)" : pc>=.8 ? "var(--wa)" : "var(--in)";
-  return '<div class="bt"><div class="li"><span class="ic expense">'+icon("expense",c)+'</span><div class="mt"><b>'+e(c)+'</b><small>'+(l?$m(s)+' of '+$m(l):$m(s)+' spent · no limit')+'</small></div><button class="chip" data-act="blim" data-c="'+e(c)+'">'+(l?"Edit":"Set limit")+'</button></div>'+(l?'<div class="tr"><div class="fl" style="width:'+Math.min(100,pc*100)+'%;background:'+col+'"></div></div><small class="st" style="color:'+col+'">'+(pc>1?'Over by '+$m(s-l):pc===1?'Limit reached':$m(l-s)+' left')+'</small>':'')+'</div>';
+  var bs = SyncCore.budgetStatus(l,s), pc = l ? s/l : 0;
+  var col = bs.state==="over" ? "var(--ex)" : bs.state==="near" ? "var(--wa)" : "var(--in)";
+  var st = bs.state==="over" ? 'Over by '+$m(s-l)+' · '+bs.pct+'%'
+    : bs.state==="near" ? 'Near limit · '+$m(l-s)+' left · '+bs.pct+'%'
+    : $m(l-s)+' left · '+bs.pct+'%';
+  return '<div class="bt'+(bs.state==="near"||bs.state==="over"?' bt-warn':'')+'"><div class="li"><span class="ic expense">'+icon("expense",c)+'</span><div class="mt"><b>'+e(c)+'</b><small>'+(l?$m(s)+' of '+$m(l):$m(s)+' spent · no limit')+'</small></div>'+(bs.state==="near"?'<span class="bdg warn">Near limit</span>':bs.state==="over"?'<span class="bdg">Over</span>':'')+'<button class="chip" data-act="blim" data-c="'+e(c)+'">'+(l?"Edit":"Set limit")+'</button></div>'+(l?'<div class="tr" role="progressbar" aria-valuenow="'+Math.min(100,bs.pct)+'" aria-valuemin="0" aria-valuemax="100" aria-label="'+e(c)+' '+bs.pct+'% of limit"><div class="fl" style="width:'+Math.min(100,pc*100)+'%;background:'+col+'"></div></div><small class="st" style="color:'+col+'">'+st+'</small>':'')+'</div>';
 }
 
 // ==================== VIEWS ====================
@@ -203,29 +208,39 @@ function txList(){
     var hay = (x.note+" "+x.cat+" "+(x.mode||"")+" "+x.amt+" "+x.amt.toFixed(2)+" "+x.date+" "+fd(x.date)+" "+ML(x.date.slice(0,7))+" "+(+x.date.slice(8))).toLowerCase().replace(/[₹,\s]+/g,"");
     return hay.indexOf(q)>-1;
   }).sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; });
-  var g = "", o = "";
-  a.forEach(function(x){ var l = dl(x.date); if(l!==g){ g=l; o+='<div class="gh">'+l+'</div>'; } o += txRow(x,1); });
+  var g = "", o = "", dayTot = {};
+  a.forEach(function(x){ var t = dayTot[x.date] || (dayTot[x.date]={inc:0,ex:0}); t[x.type==="income"?"inc":"ex"] += x.amt; });
+  a.forEach(function(x){ if(x.date!==g){ g=x.date; var t=dayTot[g];
+    o+='<div class="gh"><span>'+dl(g)+'</span><span class="gh-tot">'+(t.ex?'−'+$m(t.ex):'')+(t.inc&&t.ex?' · ':'')+(t.inc?'+'+$m(t.inc):'')+'</span></div>'; } o += txRow(x,1); });
   return o || '<p class="empty">No transactions found for this month.</p>';
 }
 
 function vTx(){
-  var used = {};
-  inM(V.month).forEach(function(x){ if(V.ft==="all"||x.type===V.ft) used[x.cat]=1; });
+  var used = {}, monthTx = inM(V.month);
+  monthTx.forEach(function(x){ if(V.ft==="all"||x.type===V.ft) used[x.cat]=1; });
   var order = Object.keys(CATS.expense).concat(Object.keys(CATS.income).filter(function(c){ return !CATS.expense[c]; }));
   var all = order.filter(function(c){ return used[c]; }).concat(Object.keys(used).filter(function(c){ return order.indexOf(c)===-1; }).sort());
   if(V.fc!=="all" && all.indexOf(V.fc)===-1) V.fc="all";
-  return '<div class="card"><div class="tb"><input id="q" type="search" placeholder="Search note, category, amount, date..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select><select id="fc" aria-label="Category"><option value="all">All categories</option>'+all.map(function(c){ return'<option value="'+e(c)+'"'+(V.fc===c?" selected":"")+'>'+e(c)+'</option>'; }).join("")+'</select></div><div id="txl">'+txList()+'</div></div>'+
+  var inc = sum(monthTx,"income"), ex = sum(monthTx,"expense");
+  var chips = ['<button type="button" class="cat-chip" data-act="catchip" data-c="all" aria-pressed="'+(V.fc==="all")+'">All</button>']
+    .concat(all.map(function(c){ return '<button type="button" class="cat-chip" data-act="catchip" data-c="'+e(c)+'" aria-pressed="'+(V.fc===c)+'">'+icon(V.ft==="income"?"income":"expense",c)+' '+e(c)+'</button>'; })).join("");
+  return '<div class="card"><div class="act-head"><div><small>'+ML(V.month)+' total</small><div class="big2">−'+$m(ex)+(inc?' <small>+'+$m(inc)+' income</small>':'')+'</div></div><small class="mu">'+monthTx.length+' entr'+(monthTx.length===1?'y':'ies')+'</small></div>'+
+  '<div class="tb"><input id="q" type="search" placeholder="Search note, category, amount, date..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>'+
+  '<div class="cat-chips" role="group" aria-label="Filter by category">'+chips+'</div><div id="txl">'+txList()+'</div></div>'+
   (S.rules.length?'<div class="card"><h2>Recurring</h2>'+S.rules.map(function(r){ return'<div class="li"><span class="ic '+r.type+'">'+icon(r.type,r.cat)+'</span><div class="mt"><b>'+e(r.note||r.cat)+'</b><small>Monthly on day '+r.day+'</small></div><span class="am '+r.type+'">'+$m(r.amt)+'</span><button class="ib" data-act="delr" data-id="'+r.id+'" aria-label="Stop repeating">✕</button></div>'; }).join("")+'</div>':'');
 }
 
 function vBu(){
   var sp = spentBy(V.month), tl = 0, ts = 0, rows = Object.keys(CATS.expense).map(function(c){ var l = S.budgets[c]||0, s = sp[c]||0; if(l){ tl+=l; ts+=s; } return bRow(c,l,s); }).join("");
-  return '<div class="card"><small>Total budgeted for '+ML(V.month)+'</small><div class="big2">'+(tl?$m(ts)+' <small>of '+$m(tl)+' spent</small>':'No limits yet')+'</div>'+(tl?'<div class="tr"><div class="fl" style="width:'+Math.min(100,ts/tl*100)+'%;background:'+(ts>tl?"var(--ex)":"var(--ac)")+'"></div></div>':'<small>Set a limit on any category below. Limits repeat every month.</small>')+'</div><div class="card">'+rows+'</div>';
+  var warn = Object.keys(CATS.expense).filter(function(c){ var st=SyncCore.budgetStatus(S.budgets[c]||0, sp[c]||0).state; return st==="near"||st==="over"; }).length;
+  return '<div class="card"><small>Total budgeted for '+ML(V.month)+(warn?' · <b style="color:var(--wa)">'+warn+' near/over limit</b>':'')+'</small><div class="big2">'+(tl?$m(ts)+' <small>of '+$m(tl)+' spent</small>':'No limits yet')+'</div>'+(tl?'<div class="tr"><div class="fl" style="width:'+Math.min(100,ts/tl*100)+'%;background:'+(ts>tl?"var(--ex)":"var(--ac)")+'"></div></div>':'<small>Set a limit on any category below. Limits repeat every month.</small>')+'</div><div class="card">'+rows+'</div>';
 }
 
 function vGo(){
   return S.goals.length ? '<div class="g3">'+S.goals.map(function(g){
     var pc = g.target ? Math.min(100, g.saved/g.target*100) : 0;
+    var gm = SyncCore.goalMonthly(g.target, g.saved, g.by, ym(new Date()));
+    var gsub = gm.done ? 'Goal reached 🎉' : $m(gm.left)+' to go'+(g.by?' · save '+$m(gm.perMonth)+'/month by '+ML(g.by):'');
     return '<div class="card"><div class="li" style="border:0;padding:0"><span class="ic income">🎯</span><div class="mt"><b>'+e(g.name)+'</b><small>'+Math.round(pc)+'% reached</small></div><button class="ib" data-act="gedit" data-id="'+g.id+'" aria-label="Edit goal">✎</button><button class="ib" data-act="gdel" data-id="'+g.id+'" aria-label="Delete goal">✕</button></div><div class="big2">'+$m(g.saved)+' <small>of '+$m(g.target)+'</small></div><div class="tr"><div class="fl" style="width:'+pc+'%;background:var(--ac)"></div></div><div class="row"><button class="chip" data-act="gfund" data-id="'+g.id+'">+ Add funds</button></div></div>';
   }).join("")+'</div>' : '<div class="card empty">Save for something specific, like an emergency fund or gadgets.<br><button class="btn" style="margin-top:12px" data-act="gnew">Create a goal</button></div>';
 }
@@ -236,16 +251,16 @@ function vDe(){
   ds.forEach(function(d){ if(d.kind==="owe") ow += rem(d); else lt += rem(d); });
   var card = function(d){
     if(!Array.isArray(d.pays)) d.pays = [];
-    var r = rem(d), pc = d.amt ? Math.min(100, d.paid/d.amt*100) : 0, od = d.due && r>0 && d.due<t, own = d.kind==="owe";
-    return '<div class="wallet-card '+(own?"owe":"lent")+'" data-wid="'+d.id+'">'+
+    var r = rem(d), pc = d.amt ? Math.min(100, d.paid/d.amt*100) : 0, ds2 = SyncCore.dueStatus(d.due, t, r), od = ds2==="overdue", own = d.kind==="owe";
+    return '<div class="wallet-card '+(own?"owe":"lent")+(od?' due-over':ds2==="soon"?' due-soon':'')+'" data-wid="'+d.id+'">'+
       '<div class="wallet-card-header">'+
         '<div class="wallet-chip-group">'+
           '<div class="emv-chip" aria-hidden="true"></div>'+
           '<svg class="nfc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 6a9 9 0 0 1 0 12"/><path d="M11 8a5 5 0 0 1 0 8"/><path d="M15 10a2 2 0 0 1 0 4"/></svg>'+
-          '<div><b>'+e(d.who)+'</b><small style="display:block;opacity:0.75;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em">'+(own?"Loan / Debt":"Money Lent")+'</small></div>'+
+          '<span class="avatar" aria-hidden="true">'+e(SyncCore.initials(d.who))+'</span><div><b>'+e(d.who)+'</b><small style="display:block;opacity:0.75;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em">'+(own?"Loan / Debt":"Money Lent")+'</small></div>'+
         '</div>'+
         '<div style="display:flex;align-items:center;gap:6px">'+
-          (r<=0?'<span class="bdg ok">Settled</span>':od?'<span class="bdg">Overdue</span>':"")+
+          (r<=0?'<span class="bdg ok">Settled</span>':od?'<span class="bdg">Overdue</span>':ds2==="soon"?'<span class="bdg warn">Due soon</span>':"")+
           '<button class="ib" data-act="dedit" data-id="'+d.id+'" aria-label="Edit" style="color:inherit">✎</button>'+
           '<button class="ib" data-act="ddel" data-id="'+d.id+'" aria-label="Delete" style="color:inherit">✕</button>'+
         '</div>'+
@@ -271,7 +286,7 @@ function vDe(){
       '</div>'+
     '</div>';
   };
-  var sec = function(k,h){ var a = ds.filter(function(d){ return d.kind===k; }); return a.length ? '<h2>'+h+'</h2><div class="g3" style="margin-bottom:18px">'+a.map(card).join("")+'</div>' : ""; };
+  var sec = function(k,h){ var a = ds.filter(function(d){ return d.kind===k; }).sort(function(x,y){ var rx=rem(x)>0?0:1, ry=rem(y)>0?0:1; return rx-ry || String(x.due||"9999").localeCompare(String(y.due||"9999")); }); return a.length ? '<h2>'+h+'</h2><div class="g3" style="margin-bottom:18px">'+a.map(card).join("")+'</div>' : ""; };
 
   return '<div class="card"><div class="sm3"><div>You owe<b style="color:var(--ex)">'+$m(ow)+'</b></div><div>Owed to you<b style="color:var(--in)">'+$m(lt)+'</b></div><div>Net<b>'+$m(lt-ow)+'</b></div></div><p class="mu" style="margin:10px 0 0">Loans and lending are strictly tracked here, separate from ordinary expenses.</p></div>'+
   (ds.length ? sec("owe","Loans and money you owe")+sec("lent","Money you lent") : '<div class="card empty">Track personal loans, udhaar or credit card balances.<br><button class="btn" style="margin-top:12px" data-act="dnew">Add your first entry</button></div>');
@@ -519,7 +534,8 @@ function goalModal(id){
       var n = $("#gn").value.trim(), t = parseFloat($("#gt").value), sRaw = $("#gs").value.trim(), s = sRaw==="" ? 0 : parseFloat(sRaw);
       if(!n || !(t>0) || !isFinite(t)){ $("#er").textContent = "Add a name and a target above 0."; return false; }
       if(!isFinite(s) || s<0){ $("#er").textContent = "Saved amount cannot be negative."; return false; }
-      if(id){ g.name=n; g.target=t; g.saved=s; } else S.goals.push({ id:uid(), name:n, target:t, saved:s });
+      var by = $("#gby").value; if(by && !/^\d{4}-\d{2}$/.test(by)) by = "";
+      if(id){ g.name=n; g.target=t; g.saved=s; g.by=by; } else S.goals.push({ id:uid(), name:n, target:t, saved:s, by:by });
       persist();
     }
   );
