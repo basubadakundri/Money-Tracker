@@ -78,7 +78,46 @@
     return out.slice(0, limit || 8);
   }
 
+  // Budget state for one category: ok <80%, near 80-100%, over >100%.
+  function budgetStatus(limit, spent) {
+    limit = +limit || 0; spent = +spent || 0;
+    if (!(limit > 0)) return { state: "none", pct: 0, left: 0 };
+    var pct = Math.round(spent / limit * 100);
+    return { state: spent > limit ? "over" : pct >= 80 ? "near" : "ok", pct: pct, left: limit - spent };
+  }
+
+  // Debt due state vs today (YYYY-MM-DD strings compare correctly).
+  function dueStatus(due, today, remaining) {
+    if (!due || !(remaining > 0)) return "none";
+    if (due < today) return "overdue";
+    var d = (Date.parse(due) - Date.parse(today)) / 86400000;
+    return d <= 7 ? "soon" : "later";
+  }
+
+  // Monthly saving needed to hit a goal by a target month (YYYY-MM).
+  // Months left counts the target month; past target = all remaining now.
+  function goalMonthly(target, saved, byMonth, thisMonth) {
+    var left = Math.max(0, (+target || 0) - (+saved || 0));
+    if (!left) return { left: 0, months: 0, perMonth: 0, done: true };
+    if (!/^\d{4}-\d{2}$/.test(byMonth || "") || !/^\d{4}-\d{2}$/.test(thisMonth || ""))
+      return { left: left, months: 0, perMonth: 0, done: false };
+    var months = (+byMonth.slice(0,4) - +thisMonth.slice(0,4)) * 12 +
+      (+byMonth.slice(5,7) - +thisMonth.slice(5,7)) + 1;
+    if (months < 1) months = 1;
+    return { left: left, months: months, perMonth: Math.ceil(left / months), done: false };
+  }
+
+  function initials(name) {
+    var parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length-1][0] : "")).toUpperCase();
+  }
+
   return {
+    budgetStatus: budgetStatus,
+    dueStatus: dueStatus,
+    goalMonthly: goalMonthly,
+    initials: initials,
     leftToSpend: leftToSpend,
     frequentCats: frequentCats,
     isEmptyState: isEmptyState,
