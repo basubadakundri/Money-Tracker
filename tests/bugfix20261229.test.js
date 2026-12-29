@@ -1,0 +1,13 @@
+const assert=require("assert"),fs=require("fs"),path=require("path");
+const root=path.join(__dirname,".."),ui=fs.readFileSync(path.join(root,"js/ui.js"),"utf8"),state=fs.readFileSync(path.join(root,"js/state.js"),"utf8"),css=fs.readFileSync(path.join(root,"style.css"),"utf8"),app=fs.readFileSync(path.join(root,"js/app.js"),"utf8");
+assert(ui.includes('id="gby"'),"goal target month field exists");
+assert(ui.includes("modal-actions"),"sticky modal actions");
+assert(!ui.includes("−"),"minus sign unified to ASCII");
+assert(ui.includes("Object.keys(CATS.expense).length"),"quick add all categories");
+assert(ui.includes('x.type==="expense" && x.note'),"quick notes expense only");
+assert(ui.includes("cap = inc>0 ? inc : budgetCap"),"budget does not override income cap");
+assert(state.includes("CATS.income[c]"),"salary icon fallback");
+assert(css.includes("font-size:16px"),"inputs 16px");
+assert(css.includes("min-height:44px"),"touch targets");
+assert(app.includes("update-bar"),"update bar offset from FAB");
+console.log("bugfix20261229 tests pass");

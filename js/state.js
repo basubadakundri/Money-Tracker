@@ -86,7 +86,8 @@ var fd = function(d){ return new Date(d+"T00:00:00").toLocaleDateString("en",{da
 var nf, V = { view:"overview", month:ym(new Date()), q:"", ft:"all", fc:"all", trendMode:"daily" };
 function mk(){ nf = new Intl.NumberFormat(LOC[S.cur]||"en-IN",{ style:"currency", currency:S.cur, minimumFractionDigits:0, maximumFractionDigits:2 }); }
 var $m = function(n){ return nf.format(n); };
-var icon = function(t,c){ return (CATS[t] && CATS[t][c]) || LEGACY_ICONS[c] || "📦"; };
+var curSym = function(){ try{ var p=nf.formatToParts(0).find(function(x){return x.type==="currency";}); return p?p.value:S.cur; }catch(e){ return S.cur; } };
+var icon = function(t,c){ return (CATS[t] && CATS[t][c]) || CATS.income[c] || CATS.expense[c] || LEGACY_ICONS[c] || "📦"; };
 
 var cloudSaveTimer = null;
 var lastPushedKey = "";

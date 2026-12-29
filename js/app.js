@@ -276,7 +276,7 @@ document.addEventListener("keydown",function(ev){
     if(document.querySelector(".gselect.open")) closeGSelects();
     else closeM();
   }
-  else if(ev.key==="Enter" && !$("#m").hidden && ev.target.tagName==="INPUT") $("#mok").click();
+  else if(ev.key==="Enter" && !$("#m").hidden && ev.target.tagName==="INPUT"){ ev.preventDefault(); var _b=$("#mok"); if(_b) _b.click(); }
 });
 
 // ==================== TACTILE GESTURES & TOUCH ENGINE ====================
@@ -468,7 +468,7 @@ if("serviceWorker" in navigator){
     if(updateShown) return; updateShown = true;
     var bar = document.createElement("div");
     bar.setAttribute("role","alert");
-    bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35);font:600 14px system-ui,sans-serif";
+    bar.className="update-bar"; bar.style.cssText = "position:fixed;left:12px;right:92px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9999;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35);font:600 14px system-ui,sans-serif";
     bar.innerHTML = '<span>Update available</span>';
     var btn = document.createElement("button");
     btn.textContent = "Refresh";
