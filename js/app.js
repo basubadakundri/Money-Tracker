@@ -93,6 +93,13 @@ document.addEventListener("click",function(ev){
     var dk = S.theme ? S.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     S.theme = dk ? "light" : "dark"; applyTheme(); saveSettings();
   }
+  else if(a==="themetoggle"){
+    var dk2 = S.theme ? (S.theme==="dark"||S.theme==="ocean") : matchMedia("(prefers-color-scheme: dark)").matches;
+    S.theme = dk2 ? "light" : "dark"; applyTheme(); saveSettings(); render();
+  }
+  else if(a==="styletoggle"){
+    S.style = S.style === "clay" ? "glass" : "clay"; applyTheme(); saveSettings(); render();
+  }
   else if(a==="setview"){ if(V.view!=="set"){ V.view = "set"; render(); scrollMainToTop(); } }
   else if(a==="login"){ loginGoogle(); }
   else if(a==="logout"){ logoutGoogle(); }
