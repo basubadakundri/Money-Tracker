@@ -372,6 +372,8 @@ function updateSyncBadge(){
     el.innerHTML = '<span class="sync-dot"></span> Local only';
   } else if(syncStatus === "syncing"){
     el.innerHTML = '<span class="sync-dot syncing"></span> Syncing...';
+  } else if(syncStatus === "timeout"){
+    el.innerHTML = '<span class="sync-dot"></span> Sync timed out · saved on this device';
   } else if(syncStatus === "synced"){
     el.innerHTML = '<span class="sync-dot on"></span> Cloud synced';
   } else {

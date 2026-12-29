@@ -1,0 +1,18 @@
+const assert=require("assert"),fs=require("fs"),path=require("path");
+const root=path.join(__dirname,"..");
+const sy=fs.readFileSync(path.join(root,"js/sync.js"),"utf8");
+const st=fs.readFileSync(path.join(root,"js/state.js"),"utf8");
+const ui=fs.readFileSync(path.join(root,"js/ui.js"),"utf8");
+const idx=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
+assert(sy.includes("SYNC_WATCHDOG_MS = 9000"),"watchdog arms after 9s stuck syncing");
+assert(sy.includes("SYNC_FETCH_TIMEOUT_MS = 12000"),"fetch timeout 12s");
+assert(sy.includes("Promise.race([fetchServerSnap(), timeout])"),"watchdog does direct server fetch");
+assert(sy.includes("syncWatchdogTried"),"only one watchdog fetch per episode");
+assert(!/runSyncWatchdog[\s\S]*?saveCloud/.test(sy.split("function syncNowFast")[0].split("function runSyncWatchdog")[1]||""),"watchdog never blind-pushes");
+assert(sy.includes('syncStatus = "timeout"'),"timeout status instead of endless syncing");
+assert(st.includes("Sync timed out · saved on this device"),"badge timeout text");
+assert(ui.includes("Sync timed out — data is saved on this device"),"settings timeout text");
+assert(idx.includes("20261229-50")&&sw.includes("ledger-offline-v50-20261229"),"SW/version bumped");
+assert(!sy.includes("[DEV]")&&!sy.includes("dev-seed")&&!sy.includes("ledger.dev"),"no dummy/DEV in prod sync");
+console.log("sync-watchdog tests pass");

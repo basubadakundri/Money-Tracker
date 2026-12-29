@@ -94,6 +94,69 @@ function consumeSnap(doc){
   else updateSyncBadge();
 }
 
+
+// Sync watchdog: if status stays "syncing" (listener only delivered cache,
+// write ack hung, network stall), do ONE direct server fetch like Sync Now.
+// Never blind-push: fetchServerSnap only reads; consumeSnap's existing
+// guards decide any push after a server-confirmed snapshot.
+var SYNC_WATCHDOG_MS = 9000;
+var SYNC_FETCH_TIMEOUT_MS = 12000;
+var syncWatchdogTimer = null;
+var syncWatchdogBusy = false;
+var syncWatchdogTried = false;
+
+function clearSyncWatchdog(){
+  if(syncWatchdogTimer){ clearTimeout(syncWatchdogTimer); syncWatchdogTimer = null; }
+}
+function armSyncWatchdog(){
+  if(syncStatus !== "syncing" || !currentUser || !db || !navigator.onLine){
+    clearSyncWatchdog();
+    if(syncStatus !== "syncing") syncWatchdogTried = false;
+    return;
+  }
+  if(syncWatchdogTimer || syncWatchdogBusy || syncWatchdogTried) return;
+  syncWatchdogTimer = setTimeout(runSyncWatchdog, SYNC_WATCHDOG_MS);
+}
+function runSyncWatchdog(){
+  syncWatchdogTimer = null;
+  if(syncStatus !== "syncing" || !currentUser || !db) return;
+  syncWatchdogTried = true;
+  syncWatchdogBusy = true;
+  var uidAtFetch = currentUser.uid;
+  var timedOut = false;
+  var timeout = new Promise(function(resolve){
+    setTimeout(function(){ timedOut = true; resolve(false); }, SYNC_FETCH_TIMEOUT_MS);
+  });
+  Promise.race([fetchServerSnap(), timeout]).then(function(ok){
+    syncWatchdogBusy = false;
+    if(!currentUser || currentUser.uid !== uidAtFetch) return;
+    if(syncStatus === "syncing" || timedOut){
+      // Still not settled: stop spinning. Local data is untouched/saved.
+      if(syncStatus === "syncing"){
+        syncStatus = "timeout";
+        lastSyncError = "Sync timed out — data is saved on this device";
+        updateSyncBadge();
+        if(V.view === "set") render();
+      }
+    }
+    return ok;
+  }).catch(function(){
+    syncWatchdogBusy = false;
+    if(syncStatus === "syncing"){
+      syncStatus = "timeout";
+      lastSyncError = "Sync timed out — data is saved on this device";
+      updateSyncBadge();
+    }
+  });
+}
+// Central hook: every status change goes through updateSyncBadge(), so
+// arming here covers open/listener/save paths without touching each caller.
+var _updateSyncBadgeOrig = updateSyncBadge;
+updateSyncBadge = function(){
+  _updateSyncBadgeOrig();
+  armSyncWatchdog();
+};
+
 function syncNowFast(){
   if(!currentUser || !db){ updateSyncBadge(); return Promise.resolve(false); }
   clearTimeout(cloudSaveTimer);
