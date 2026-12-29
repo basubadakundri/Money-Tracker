@@ -1,8 +1,9 @@
 // Money Tracker — events, gestures, init, service-worker update prompt.
 // ==================== EVENT LISTENERS ====================
 document.addEventListener("click",function(ev){
+  if(!ev.target.closest(".gselect") && !ev.target.closest(".gselect-menu")) closeGSelects();
   var el = ev.target.closest("[data-act],[data-v]");
-  if(!el){ if(ev.target.id==="m") closeM(); return; }
+  if(!el){ if(ev.target.id==="m") closeM(); else if(ev.target.id==="gpop") closeGSelects(); return; }
   
   if(el.dataset.v && !el.dataset.act){
     if(V.view !== el.dataset.v){
@@ -68,10 +69,25 @@ document.addEventListener("click",function(ev){
   else if(a==="dhist") historyModal(id);
   else if(a==="ddel"){ if(confirm("Delete this loan entry?")){ S.debts = S.debts.filter(function(x){ return x.id!=id; }); persist(); } }
   else if(a==="close") closeM();
+  else if(a==="gsbtn"){
+    var gs = el.closest(".gselect"), wasOpen = gs && gs.classList.contains("open");
+    if(wasOpen) closeGSelects();
+    else openGSelect(gs);
+  }
+  else if(a==="gsopt"){
+    var menu = el.closest(".gselect-menu"), pid = menu && menu.dataset.for, gs = pid && document.getElementById(pid);
+    if(gs){
+      var val = el.dataset.v;
+      if(gs.id === "cat-picker") updateGSelect(gs, catItems($("#m").dataset.t || "expense", val), val);
+      else if(gs.id === "mode-picker") updateGSelect(gs, modeItems(), val);
+      closeGSelects();
+    }
+  }
   else if(a==="mtype"){
     var t = el.dataset.t; $("#m").dataset.t = t;
     document.querySelectorAll(".seg button").forEach(function(b){ b.setAttribute("aria-pressed", b===el); });
-    $("#mc").innerHTML = opts(t);
+    updateGSelect($("#cat-picker"), catItems(t));
+    closeGSelects();
   }
   else if(a==="theme"){
     var dk = S.theme ? S.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -136,7 +152,7 @@ document.addEventListener("click",function(ev){
   else if(a==="reset"){
     modal("Reset everything?",'<p class="mu">This deletes all local and synced records. This cannot be undone.</p>',function(){
       backupLocal("before-reset");
-      S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:S.cur, theme:S.theme, updatedAt:Date.now(), resetAt:Date.now() };
+      S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:S.cur, theme:S.theme, style:S.style, updatedAt:Date.now(), resetAt:Date.now() };
       persist("All data cleared", { allowEmpty:true });
     },"Delete all");
   }
@@ -242,6 +258,12 @@ document.addEventListener("change",function(ev){
     saveSettings();
     toast("Theme updated!");
   }
+  else if(t.id==="style-select"){
+    S.style = t.value === "clay" ? "clay" : "glass";
+    applyTheme();
+    saveSettings();
+    toast("Style updated!");
+  }
 });
 
 document.addEventListener("keydown",function(ev){
@@ -250,7 +272,10 @@ document.addEventListener("keydown",function(ev){
     if(ev.key==="n"||ev.key==="N"){ ev.preventDefault(); txModal(); return; }
     if(ev.key==="ArrowLeft"||ev.key==="ArrowRight"){ V.month = addM(V.month, ev.key==="ArrowLeft"?-1:1); render(); return; }
   }
-  if(ev.key==="Escape" && mo) closeM();
+  if(ev.key==="Escape" && mo){
+    if(document.querySelector(".gselect.open")) closeGSelects();
+    else closeM();
+  }
   else if(ev.key==="Enter" && !$("#m").hidden && ev.target.tagName==="INPUT") $("#mok").click();
 });
 
@@ -492,3 +517,4 @@ if("serviceWorker" in navigator){
   window.addEventListener("online", checkForUpdate);
   setInterval(checkForUpdate, 60 * 60 * 1000);
 }
+
