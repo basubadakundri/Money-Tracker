@@ -117,7 +117,7 @@ function normalize(raw){
     var name = cleanStr(g.name||"", 40).trim();
     var target = num(g.target);
     if(!name || !(target>0)) return;
-    goals.push({ id: g.id!=null ? g.id : uid(), name: name, target: target, saved: Math.max(0, num(g.saved)) });
+    goals.push({ id: g.id!=null ? g.id : uid(), name: name, target: target, saved: Math.max(0, num(g.saved)), by: (typeof g.by==="string" && /^\d{4}-\d{2}$/.test(g.by)) ? g.by : "" });
   });
 
   var rules = [];
