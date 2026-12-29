@@ -70,7 +70,7 @@ ctx.S = ctx.normalize({ tx: Object.keys(ctx.CATS.expense).slice(0,8).map((c,i)=>
 ctx.V.month="2026-12"; ctx.V.view="overview";
 const ov = ctx.vOv();
 ok(ov.includes("Other (3 categories)"), "donut legend groups tail as Other");
-ok(ov.includes("Left this month"), "hero label Left this month");
+ok(ov.includes("Left to spend"), "hero label Left to spend");
 ok(!ov.includes("31th"), "no 31th in overview");
 
 console.log(`\nAll ${n} Phase A checks passed.`);
