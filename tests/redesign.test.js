@@ -8,5 +8,14 @@ assert(state.includes('raw.style === "glass" ? "glass" : "clay"'),"clay default"
 assert(css.includes(".ov-seg")&&css.includes("tabular-nums"),"improved clay + clear numbers");
 assert(sync.includes("armSyncWatchdog")&&sync.includes("Sync timed out")&&sync.includes("10000")&&sync.includes("12000"),"sync watchdog 10s/12s");
 assert(state.includes("Sync timed out · saved on this device"),"timeout badge text");
-assert(css.includes("Glass wash fix")&&css.includes(':root:not([data-style="clay"]) .orbs i{opacity:.10')&&css.includes("rgba(255,255,255,.06)"),"glass wash fix: faint orbs + gentle sheen");
+assert(css.includes("Glass wash decisive fix"),"glass wash fix 2 present");
+const gw=css.slice(css.indexOf("Glass wash decisive fix"));
+assert(gw.includes('.card::before')&&gw.includes('content:none;display:none;background:none'),"glass card sheen pseudo-elements removed");
+assert(gw.includes('.orbs{display:none}'),"glass orbs off");
+assert(!gw.includes("radial-gradient"),"no radial sheen in glass wash fix 2");
+assert(gw.includes("background:var(--sf2)")&&gw.includes("backdrop-filter:none"),"glass cards opaque, no backdrop wash");
+assert(gw.includes("background:#162033")&&gw.includes("background:#0f172a"),"dark glass cards/split opaque");
+assert(gw.includes(".split-item")&&gw.includes("box-shadow:none"),"split items opaque no crescent shadow");
+assert(gw.includes(".ov-head h1")&&gw.includes("color:var(--ink);opacity:1"),"heading contrast explicit");
+assert(gw.includes("--mu:#475569")&&gw.includes("--mu:#cbd5e1"),"muted contrast light+dark");
 console.log("redesign tests pass");
