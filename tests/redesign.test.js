@@ -8,4 +8,5 @@ assert(state.includes('raw.style === "glass" ? "glass" : "clay"'),"clay default"
 assert(css.includes(".ov-seg")&&css.includes("tabular-nums"),"improved clay + clear numbers");
 assert(sync.includes("armSyncWatchdog")&&sync.includes("Sync timed out")&&sync.includes("10000")&&sync.includes("12000"),"sync watchdog 10s/12s");
 assert(state.includes("Sync timed out · saved on this device"),"timeout badge text");
+assert(css.includes("Glass wash fix")&&css.includes(':root:not([data-style="clay"]) .orbs i{opacity:.10')&&css.includes("rgba(255,255,255,.06)"),"glass wash fix: faint orbs + gentle sheen");
 console.log("redesign tests pass");

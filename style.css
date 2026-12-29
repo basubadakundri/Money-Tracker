@@ -1422,3 +1422,36 @@ main{padding-bottom:150px}
   .ov-seg-ic button{padding:0 12px}
   :root[data-style="clay"] .card{border-radius:24px;padding:19px}
 }
+
+/* Glass wash fix 2026-12-29 (dev): orbs + card sheen were washing out
+   lower Overview (Needs/Wants) in Glass light+dark. Clay unchanged.
+   Glass = no data-style attribute. Keep glass feel, restore contrast:
+   fainter/smaller orbs pushed to edges, more opaque cards, gentler sheen. */
+:root:not([data-style="clay"]) body{
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(99,132,255,.12), transparent 48%),
+    radial-gradient(ellipse at 88% 22%, rgba(217,115,255,.10), transparent 46%),
+    var(--b0);
+  background-attachment:fixed;
+}
+:root:not([data-style="clay"]) .orbs i{opacity:.10;filter:blur(90px)}
+:root:not([data-style="clay"]) .orbs i:nth-child(3){width:34vmax;height:34vmax;left:58vw;bottom:-27vmax;opacity:.07}
+:root:not([data-style="clay"]) .orbs i:nth-child(4){opacity:.06}
+:root:not([data-style="clay"])[data-theme="dark"] .orbs i,
+:root:not([data-style="clay"])[data-theme="ocean"] .orbs i{opacity:.07}
+:root:not([data-style="clay"]) .card,
+:root:not([data-style="clay"]) .mn,
+:root:not([data-style="clay"]) #nav,
+:root:not([data-style="clay"]) .user-card{
+  background:linear-gradient(135deg,var(--sf2) 0%,var(--sf2) 100%);
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+}
+:root:not([data-style="clay"]) .card::before{
+  background:radial-gradient(320px circle at var(--mx,20%) var(--my,0%),rgba(255,255,255,.06),transparent 55%);
+}
+:root:not([data-style="clay"]) .split-item{background:var(--sf2)}
+:root:not([data-style="clay"]) .split-cap{background:var(--sf2)}
+@media(max-width:820px){
+  :root:not([data-style="clay"]) .orbs i:nth-child(3){left:62vw;bottom:-30vmax}
+}
