@@ -40,7 +40,7 @@ function txRow(x,act){
   return '<div class="li" data-id="'+x.id+'">'+
     '<span class="ic '+x.type+'">'+icon(x.type,x.cat)+'</span>'+
     '<div class="mt"><b>'+e(x.note||x.cat)+'</b><small class="tx-sub">'+e(shortCat(x.cat))+modeTag+' · '+fd(x.date)+(x.rid?' · repeats':'')+'</small></div>'+
-    '<span class="am '+x.type+'">'+(x.type==="income"?"+":"−")+$m(x.amt)+'</span>'+
+    '<span class="am '+x.type+'">'+(x.type==="income"?"+":"-")+$m(x.amt)+'</span>'+
     actsHtml+
   '</div>';
 }
@@ -156,6 +156,7 @@ function vTrend(inc, ex){
         '<text x="15" y="112" text-anchor="start">1st</text>'+
         '<text x="150" y="112" text-anchor="middle">15th</text>'+
         '<text x="285" y="112" text-anchor="end">'+ord(totalDays)+'</text>'+
+         '<text x="15" y="'+(getY(maxY/1.15)+3)+'" text-anchor="start">'+$m(Math.round(maxY/1.15))+'</text>'+'<text x="15" y="'+(getY(maxY/2.3)+3)+'" text-anchor="start">'+$m(Math.round(maxY/2.3))+'</text>'+'<text x="15" y="92" text-anchor="start">'+$m(0)+'</text>'+
         '<rect class="chart-hover-hit" x="15" y="10" width="270" height="90" fill="transparent" style="cursor:crosshair"/>'+
       '</svg>'+
     '</div>'+
@@ -226,7 +227,7 @@ function vOv(){
   var rec = a.sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; }).slice(0,5);
 
   var budgetCap = Object.keys(S.budgets).reduce(function(t,c){ return t+(S.budgets[c]>0?S.budgets[c]:0); },0);
-  var cap = budgetCap>0 ? budgetCap : inc, capLabel = budgetCap>0 ? "budget" : "income";
+  var cap = inc>0 ? inc : budgetCap, capLabel = inc>0 ? "income" : "budget";
   var now = new Date(), isCur = V.month===ym(now);
   var totalDays = new Date(+V.month.slice(0,4), +V.month.slice(5,7), 0).getDate();
   var daysLeft = isCur ? totalDays-now.getDate()+1 : (V.month>ym(now) ? totalDays : 0);
@@ -254,7 +255,7 @@ function txList(){
   var g = "", o = "", dayTot = {};
   a.forEach(function(x){ var t = dayTot[x.date] || (dayTot[x.date]={inc:0,ex:0}); t[x.type==="income"?"inc":"ex"] += x.amt; });
   a.forEach(function(x){ if(x.date!==g){ g=x.date; var t=dayTot[g];
-    o+='<div class="gh"><span>'+dl(g)+'</span><span class="gh-tot">'+(t.ex?'−'+$m(t.ex):'')+(t.inc&&t.ex?' · ':'')+(t.inc?'+'+$m(t.inc):'')+'</span></div>'; } o += txRow(x,1); });
+    o+='<div class="gh"><span>'+dl(g)+'</span><span class="gh-tot">'+(t.ex?'-'+$m(t.ex):'')+(t.inc&&t.ex?' · ':'')+(t.inc?'+'+$m(t.inc):'')+'</span></div>'; } o += txRow(x,1); });
   return o || '<p class="empty">No transactions found for this month.</p>';
 }
 
@@ -267,8 +268,8 @@ function vTx(){
   var inc = sum(monthTx,"income"), ex = sum(monthTx,"expense");
   var chips = ['<button type="button" class="cat-chip" data-act="catchip" data-c="all" aria-pressed="'+(V.fc==="all")+'">All</button>']
     .concat(all.map(function(c){ return '<button type="button" class="cat-chip" data-act="catchip" data-c="'+e(c)+'" aria-pressed="'+(V.fc===c)+'">'+icon(V.ft==="income"?"income":"expense",c)+' '+e(c)+'</button>'; })).join("");
-  return '<div class="card"><div class="act-head"><div><small>'+ML(V.month)+' total</small><div class="big2">−'+$m(ex)+(inc?' <small>+'+$m(inc)+' income</small>':'')+'</div></div><small class="mu">'+monthTx.length+' entr'+(monthTx.length===1?'y':'ies')+'</small></div>'+
-  '<div class="tb"><input id="q" type="search" placeholder="Search note, category, amount, date..." value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>'+
+  return '<div class="card"><div class="act-head"><div><small>'+ML(V.month)+' total</small><div class="big2">-'+$m(ex)+(inc?' <small>+'+$m(inc)+' income</small>':'')+'</div></div><small class="mu">'+monthTx.length+' entr'+(monthTx.length===1?'y':'ies')+'</small></div>'+
+  '<div class="tb"><input id="q" type="search" placeholder="Search note, amount, date…" value="'+e(V.q)+'" aria-label="Search"><select id="ft" aria-label="Type">'+[["all","All types"],["income","Income"],["expense","Expenses"]].map(function(o){ return'<option value="'+o[0]+'"'+(V.ft===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>'+
   '<div class="cat-chips" role="group" aria-label="Filter by category">'+chips+'</div><div id="txl">'+txList()+'</div></div>'+
   (S.rules.length?'<div class="card"><h2>Recurring</h2>'+S.rules.map(function(r){ return'<div class="li"><span class="ic '+r.type+'">'+icon(r.type,r.cat)+'</span><div class="mt"><b>'+e(r.note||r.cat)+'</b><small>Monthly on day '+r.day+'</small></div><span class="am '+r.type+'">'+$m(r.amt)+'</span><button class="ib" data-act="delr" data-id="'+r.id+'" aria-label="Stop repeating">✕</button></div>'; }).join("")+'</div>':'');
 }
@@ -443,6 +444,7 @@ function post(){
 }
 
 function render(){
+  var _lg=document.querySelector(".logo span"); if(_lg) _lg.textContent=curSym();
   var T = { overview:"Overview", tx:"Activity", budgets:"Budgets", goals:"Goals", debts:"Debts", set:"Settings" };
   var mn = ["overview","tx","budgets"].indexOf(V.view) > -1;
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-current", b.dataset.v===V.view?"page":"false"); });
@@ -464,7 +466,7 @@ function render(){
 
 function modal(t,body,ok,label){
   haptic("medium");
-  $("#m").innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="'+e(t)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>'+t+'</h2>'+body+'<div class="row"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" id="mok">'+(label||"Save")+'</button></div></div>';
+  $("#m").innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="'+e(t)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>'+t+'</h2>'+body+'<div class="row modal-actions"><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="button" class="btn" id="mok">'+(label||"Save")+'</button></div></div>';
   $("#m").hidden = false;
   $("#mok").onclick = function(){
     var btn = $("#mok");
@@ -472,7 +474,7 @@ function modal(t,body,ok,label){
     btn.disabled = true;
     var stay = false;
     try { stay = ok()===false; }
-    catch(err){ stay = true; console.error(err); }
+    catch(err){ stay = true; console.error(err); var _er=$("#er"); if(_er) _er.textContent="Could not save. Please check the values and try again."; }
     if(stay) btn.disabled = false;
     else { haptic("success"); closeM(); }
   };
@@ -567,10 +569,10 @@ function updateGSelect(gs, items, sel){
 }
 
 function quickModal(){
-  var cats = SyncCore.frequentCats(S.tx, Object.keys(CATS.expense), 8);
+  var cats = SyncCore.frequentCats(S.tx, Object.keys(CATS.expense), Object.keys(CATS.expense).length);
   var last = S.tx.filter(function(x){ return x.type==="expense"; }).sort(function(a,b){ return b.date.localeCompare(a.date)||b.id-a.id; })[0];
   var notes = [];
-  S.tx.slice().reverse().forEach(function(x){ if(x.note && notes.indexOf(x.note)<0 && notes.length<12) notes.push(x.note); });
+  S.tx.slice().reverse().forEach(function(x){ if(x.type==="expense" && x.note && notes.indexOf(x.note)<0 && notes.length<12) notes.push(x.note); });
   modal("Quick add",
     '<label class="q-amt">Amount<input id="qa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>'+
     '<div class="q-chips"><button type="button" class="q-chip" data-act="qamt2" data-v="50">+50</button><button type="button" class="q-chip" data-act="qamt2" data-v="100">+100</button><button type="button" class="q-chip" data-act="qamt2" data-v="500">+500</button>'+(last?'<button type="button" class="q-chip" data-act="qrepeat">↻ Repeat last · '+$m(last.amt)+'</button>':'')+'</div>'+
@@ -639,7 +641,7 @@ function limModal(c){
 function goalModal(id){
   var g = S.goals.find(function(x){ return x.id==id; }) || {};
   modal(id?"Edit goal":"New goal",
-    '<label>Name<input id="gn" maxlength="40" value="'+e(g.name||"")+'" placeholder="e.g. Emergency fund"></label><label>Target amount<input id="gt" type="number" min="1" value="'+(g.target||"")+'"></label><label>Saved so far<input id="gs" type="number" min="0" value="'+(g.saved||0)+'"></label><p class="err" id="er"></p>',
+    '<label>Name<input id="gn" maxlength="40" value="'+e(g.name||"")+'" placeholder="e.g. Emergency fund"></label><label>Target amount<input id="gt" type="number" min="1" value="'+(g.target||"")+'"></label><label>Saved so far<input id="gs" type="number" min="0" value="'+(g.saved||0)+'"></label><label>Target month (optional)<input id="gby" type="month" value="'+e(g.by||"")+'"></label><p class="err" id="er"></p>',
     function(){
       var n = $("#gn").value.trim(), t = parseFloat($("#gt").value), sRaw = $("#gs").value.trim(), s = sRaw==="" ? 0 : parseFloat(sRaw);
       if(!n || !(t>0) || !isFinite(t)){ $("#er").textContent = "Add a name and a target above 0."; return false; }
@@ -759,7 +761,7 @@ function historyModal(id){
   var body = '<p class="mu" style="margin:0 0 10px">'+(own?"You owe ":"Owed to you by ")+e(d.who)+' · <b>'+$m(r)+' left</b> of '+$m(d.amt)+(r<=0?' · Settled ✓':'')+'</p>'+
     (rows.length ? '<div class="ledger">'+rows.map(function(x){
       return '<div class="ledger-row"><div class="ledger-main"><b>'+e(x.label)+'</b><small>'+fdate(x.date)+(x.note?' · '+e(x.note):'')+'</small></div>'+
-        '<div class="ledger-amt '+((x.delta>=0)===own?"plus":"minus")+'">'+(x.delta>=0?"+":"−")+$m(Math.abs(x.delta))+'<small>Left '+$m(x.balance)+'</small></div></div>';
+        '<div class="ledger-amt '+((x.delta>=0)===own?"plus":"minus")+'">'+(x.delta>=0?"+":"-")+$m(Math.abs(x.delta))+'<small>Left '+$m(x.balance)+'</small></div></div>';
     }).join("")+'</div>' : '<p class="mu">No history yet.</p>');
   haptic("medium");
   $("#m").innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="History — '+e(d.who)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>History — '+e(d.who)+'</h2>'+body+'<div class="row"><button class="btn" data-act="close">Close</button></div></div>';
