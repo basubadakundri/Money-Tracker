@@ -1,0 +1,11 @@
+const assert=require("assert"),fs=require("fs"),path=require("path");
+const root=path.join(__dirname,".."),ui=fs.readFileSync(path.join(root,"js/ui.js"),"utf8"),state=fs.readFileSync(path.join(root,"js/state.js"),"utf8"),css=fs.readFileSync(path.join(root,"style.css"),"utf8"),app=fs.readFileSync(path.join(root,"js/app.js"),"utf8"),sync=fs.readFileSync(path.join(root,"js/sync.js"),"utf8");
+assert(ui.includes('data-act="styletoggle"')&&ui.includes(">Glass<")&&ui.includes(">Clay<"),"glass/clay toggle");
+assert(ui.includes('data-act="themetoggle"')&&ui.includes('aria-label="Light mode"')&&ui.includes('aria-label="Dark mode"'),"light/dark toggle");
+assert(ui.includes('V.view === "overview"')&&ui.includes("ov-toggles"),"toggles overview top-right");
+assert(app.includes('a==="styletoggle"')&&app.includes("saveSettings()"),"toggle persists via saveSettings");
+assert(state.includes('raw.style === "glass" ? "glass" : "clay"'),"clay default");
+assert(css.includes(".ov-seg")&&css.includes("tabular-nums"),"improved clay + clear numbers");
+assert(sync.includes("armSyncWatchdog")&&sync.includes("Sync timed out")&&sync.includes("10000")&&sync.includes("12000"),"sync watchdog 10s/12s");
+assert(state.includes("Sync timed out · saved on this device"),"timeout badge text");
+console.log("redesign tests pass");

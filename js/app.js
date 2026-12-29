@@ -89,9 +89,15 @@ document.addEventListener("click",function(ev){
     updateGSelect($("#cat-picker"), catItems(t));
     closeGSelects();
   }
-  else if(a==="theme"){
-    var dk = S.theme ? S.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    S.theme = dk ? "light" : "dark"; applyTheme(); saveSettings();
+  else if(a==="theme" || a==="themetoggle"){
+    if(a==="themetoggle" && (el.dataset.v==="light" || el.dataset.v==="dark")) S.theme = el.dataset.v;
+    else { var dk = S.theme ? (S.theme==="dark"||S.theme==="ocean") : matchMedia("(prefers-color-scheme: dark)").matches;
+    S.theme = dk ? "light" : "dark"; }
+    applyTheme(); saveSettings(); render();
+  }
+  else if(a==="styletoggle"){
+    S.style = el.dataset.v === "glass" ? "glass" : "clay";
+    applyTheme(); saveSettings(); render();
   }
   else if(a==="setview"){ if(V.view!=="set"){ V.view = "set"; render(); scrollMainToTop(); } }
   else if(a==="login"){ loginGoogle(); }
