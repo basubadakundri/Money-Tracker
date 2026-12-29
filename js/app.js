@@ -17,6 +17,17 @@ document.addEventListener("click",function(ev){
   if(a==="pm"||a==="nm"){ V.month = addM(V.month, a==="pm"?-1:1); render(); }
   else if(a==="today"){ V.month = ym(new Date()); render(); }
   else if(a==="add") txModal();
+  else if(a==="quick") quickModal();
+  else if(a==="qamt2"){ var qi=$("#qa"); if(qi) qi.value=(parseFloat(qi.value)||0)+(+el.dataset.v); }
+  else if(a==="qcat"){ $("#qc").value=el.dataset.v; document.querySelectorAll(".q-cat").forEach(function(b){ b.setAttribute("aria-pressed", b===el); }); }
+  else if(a==="qmode"){ $("#qm").value=el.dataset.v; document.querySelectorAll(".q-modes .q-chip").forEach(function(b){ b.setAttribute("aria-pressed", b===el); }); }
+  else if(a==="qrepeat"){
+    var last=S.tx.filter(function(x){ return x.type==="expense"; }).sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; })[0];
+    if(last){ $("#qa").value=last.amt; $("#qn").value=last.note||"";
+      var cb=document.querySelector('.q-cat[data-v="'+CSS.escape(last.cat)+'"]'); if(cb) cb.click(); else $("#qc").value=last.cat;
+      var mb=document.querySelector('.q-modes .q-chip[data-v="'+(last.mode||"UPI")+'"]'); if(mb) mb.click();
+    }
+  }
   else if(a==="edit") txModal(id);
   else if(a==="qamt"){
     haptic("light");

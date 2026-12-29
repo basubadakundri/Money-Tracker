@@ -178,11 +178,22 @@ function vOv(){
   var bl = Object.keys(S.budgets).filter(function(c){ return S.budgets[c]>0; }).sort(function(x,y){ return(sp[y]||0)/S.budgets[y]-(sp[x]||0)/S.budgets[x]; }).slice(0,4);
   var rec = a.sort(function(x,y){ return y.date.localeCompare(x.date)||y.id-x.id; }).slice(0,5);
 
-  return '<div class="hero"><small>Left this month · '+ML(V.month)+'</small><div class="hb" data-n="'+(inc-ex)+'">'+$m(inc-ex)+'</div><div class="hs"><div>Income<b data-n="'+inc+'">'+$m(inc)+'</b></div><div>Expenses<b data-n="'+ex+'">'+$m(ex)+'</b></div><div>Savings rate<b>'+rate+'%</b></div></div></div>'+insCard(inc,ex,sp,rate)+
+  var budgetCap = Object.keys(S.budgets).reduce(function(t,c){ return t+(S.budgets[c]>0?S.budgets[c]:0); },0);
+  var cap = budgetCap>0 ? budgetCap : inc, capLabel = budgetCap>0 ? "budget" : "income";
+  var now = new Date(), isCur = V.month===ym(now);
+  var totalDays = new Date(+V.month.slice(0,4), +V.month.slice(5,7), 0).getDate();
+  var daysLeft = isCur ? totalDays-now.getDate()+1 : (V.month>ym(now) ? totalDays : 0);
+  var lts = SyncCore.leftToSpend(cap, ex, daysLeft);
+  var todaySpend = isCur ? sum(a.filter(function(x){ return x.date===td(); }),"expense") : 0;
+  var heroSub = cap>0
+    ? 'Today '+$m(todaySpend)+' · Month '+$m(ex)+' of '+$m(cap)+' '+capLabel
+    : 'Today '+$m(todaySpend)+' · Month spent '+$m(ex)+' · add income or a budget';
+  var heroBar = cap>0 ? '<div class="hero-bar" role="progressbar" aria-valuenow="'+Math.min(100,lts.pct)+'" aria-valuemin="0" aria-valuemax="100" aria-label="'+lts.pct+'% of '+capLabel+' spent"><i style="width:'+Math.min(100,lts.pct)+'%'+(lts.over?';background:#fecaca':'')+'"></i></div><small class="hero-pace">'+lts.pct+'% spent'+(lts.over?' · over by '+$m(-lts.left):daysLeft>0?' · '+$m(lts.perDay)+'/day for '+daysLeft+' day'+(daysLeft>1?'s':'')+' left':'')+'</small>' : '';
+  return '<div class="hero"><small>Left to spend · '+ML(V.month)+'</small><div class="hb" data-n="'+lts.left+'">'+$m(lts.left)+'</div><small class="hero-sub">'+heroSub+'</small>'+heroBar+'<div class="hs"><div>Income<b data-n="'+inc+'">'+$m(inc)+'</b></div><div>Expenses<b data-n="'+ex+'">'+$m(ex)+'</b></div><div>Savings rate<b>'+rate+'%</b></div></div></div>'+insCard(inc,ex,sp,rate)+
   '<div class="g2"><div class="card"><h2>Spending by category</h2>'+(ex?'<div class="dn"><svg viewBox="0 0 120 120"><g transform="rotate(-90 60 60)">'+segs+'</g><text x="60" y="58" text-anchor="middle">Spent</text><text x="60" y="70" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:10px">'+$m(ex)+'</text></svg><div>'+lg+'</div></div>':'<p class="empty">No expenses this month.</p>')+'</div>'+
   vTrend(inc, ex)+'</div>'+
   '<div class="g2"><div class="card"><h2>Budget watch</h2>'+(bl.length?bl.map(function(c){ return bRow(c,S.budgets[c],sp[c]||0); }).join(""):'<p class="empty">Set monthly limits in Budgets to see progress here.</p>')+'</div>'+
-  '<div class="card"><h2>Recent activity</h2>'+(rec.length?rec.map(function(x){ return txRow(x); }).join(""):'<p class="empty">Nothing this month yet.</p>')+'</div></div>';
+  '<div class="card"><h2>Recent activity</h2>'+(rec.length?rec.map(function(x){ return txRow(x,1); }).join(""):'<p class="empty">Nothing this month yet.</p>')+'</div></div>';
 }
 
 function txList(){
@@ -398,7 +409,8 @@ function render(){
       (mn ? '<div class="mn"><button data-act="pm" aria-label="Previous month">‹</button><span>'+ML(V.month)+'</span><button data-act="nm" aria-label="Next month">›</button></div>'+(V.month!==ym(new Date())?'<button class="chip" data-act="today">Today</button>':'') : '')+
       (V.view==="debts" ? '<button class="btn" data-act="dnew">+ New</button>' : V.view==="goals" ? '<button class="btn" data-act="gnew">+ New goal</button>' : V.view==="set" ? '' : '<button class="btn" data-act="add">+ Add</button>')+
     '</div></header>'+
-    ({ overview:vOv, tx:vTx, budgets:vBu, goals:vGo, debts:vDe, set:vSe })[V.view]();
+    ({ overview:vOv, tx:vTx, budgets:vBu, goals:vGo, debts:vDe, set:vSe })[V.view]() +
+    (["overview","tx","budgets"].indexOf(V.view)>-1 ? '<button type="button" class="fab" data-act="quick" aria-label="Quick add expense">+</button>' : '');
   post();
 }
 
@@ -429,6 +441,30 @@ function closeM(){
   }
 }
 function opts(t,sel){ return Object.keys(CATS[t]).map(function(c){ return'<option'+(c===sel?" selected":"")+'>'+c+'</option>'; }).join(""); }
+
+var MODE_ICONS = { UPI:"⚡", Card:"💳", Cash:"💵", Bank:"🏦" };
+function quickModal(){
+  var cats = SyncCore.frequentCats(S.tx, Object.keys(CATS.expense), 8);
+  var last = S.tx.filter(function(x){ return x.type==="expense"; }).sort(function(a,b){ return b.date.localeCompare(a.date)||b.id-a.id; })[0];
+  var notes = [];
+  S.tx.slice().reverse().forEach(function(x){ if(x.note && notes.indexOf(x.note)<0 && notes.length<12) notes.push(x.note); });
+  modal("Quick add",
+    '<label class="q-amt">Amount<input id="qa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>'+
+    '<div class="q-chips"><button type="button" class="q-chip" data-act="qamt2" data-v="50">+50</button><button type="button" class="q-chip" data-act="qamt2" data-v="100">+100</button><button type="button" class="q-chip" data-act="qamt2" data-v="500">+500</button>'+(last?'<button type="button" class="q-chip" data-act="qrepeat">↻ Repeat last · '+$m(last.amt)+'</button>':'')+'</div>'+
+    '<input type="hidden" id="qc" value="'+e(cats[0]||"Others")+'"><div class="q-grid" role="group" aria-label="Category">'+
+    cats.map(function(c,i){ return '<button type="button" class="q-cat" data-act="qcat" data-v="'+e(c)+'" aria-pressed="'+(i===0)+'"><span>'+icon("expense",c)+'</span>'+e(c)+'</button>'; }).join("")+'</div>'+
+    '<input type="hidden" id="qm" value="UPI"><div class="q-modes" role="group" aria-label="Mode">'+
+    MODES.map(function(m){ return '<button type="button" class="q-chip" data-act="qmode" data-v="'+m+'" aria-pressed="'+(m==="UPI")+'">'+(MODE_ICONS[m]||"")+' '+m+'</button>'; }).join("")+'</div>'+
+    '<label>Note<input id="qn" maxlength="60" list="qnotes" placeholder="Eggs, Petrol, Rapido…"></label><datalist id="qnotes">'+notes.map(function(n){ return '<option value="'+e(n)+'">'; }).join("")+'</datalist>'+
+    '<label>Date<input id="qd" type="date" value="'+td()+'"></label><p class="err" id="er"></p>',
+    function(){
+      var amt = parseFloat($("#qa").value), d = $("#qd").value;
+      if(!(amt>0) || !isFinite(amt) || !validDate(d)){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
+      S.tx.push({ id:uid(), type:"expense", amt:Math.round(amt*100)/100, cat:$("#qc").value, mode:$("#qm").value, date:d, note:$("#qn").value.trim() });
+      V.month = d.slice(0,7);
+      persist("Transaction added");
+    }, "Add expense");
+}
 
 function txModal(id){
   var x = S.tx.find(function(t){ return t.id==id; }) || { type:"expense", date:td(), mode:"UPI" };

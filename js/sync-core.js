@@ -53,7 +53,34 @@
     return (now - lastExportAt) >= 30 * 24 * 60 * 60 * 1000;
   }
 
+  // Left-to-spend: cap is budget total if set, else income. perDay spreads
+  // what is left over remaining days (incl. today); 0 when over.
+  function leftToSpend(cap, spent, daysLeft) {
+    cap = +cap || 0; spent = +spent || 0;
+    var left = cap - spent;
+    var pct = cap > 0 ? Math.round(spent / cap * 100) : 0;
+    var perDay = left > 0 && daysLeft > 0 ? left / daysLeft : 0;
+    return { cap: cap, spent: spent, left: left, pct: pct, perDay: perDay, over: left < 0 };
+  }
+
+  // Most-used expense categories first (recent tie-break), then defaults.
+  function frequentCats(tx, defaults, limit) {
+    var count = {}, last = {};
+    (tx || []).forEach(function (x, i) {
+      if (!x || x.type !== "expense" || !x.cat) return;
+      count[x.cat] = (count[x.cat] || 0) + 1; last[x.cat] = i;
+    });
+    var used = Object.keys(count).sort(function (a, b) {
+      return count[b] - count[a] || last[b] - last[a];
+    });
+    var out = used.slice();
+    (defaults || []).forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); });
+    return out.slice(0, limit || 8);
+  }
+
   return {
+    leftToSpend: leftToSpend,
+    frequentCats: frequentCats,
     isEmptyState: isEmptyState,
     shouldBlockEmptyOverwrite: shouldBlockEmptyOverwrite,
     isCacheMiss: isCacheMiss,
