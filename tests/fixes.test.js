@@ -1,0 +1,11 @@
+const fs=require("fs"),assert=require("assert");
+const ui=fs.readFileSync(__dirname+"/../js/ui.js","utf8"),css=fs.readFileSync(__dirname+"/../style.css","utf8"),app=fs.readFileSync(__dirname+"/../js/app.js","utf8"),st=fs.readFileSync(__dirname+"/../js/state.js","utf8"),sy=fs.readFileSync(__dirname+"/../js/sync.js","utf8"),idx=fs.readFileSync(__dirname+"/../index.html","utf8");
+assert(!ui.includes('data-act="dup"'),"repeat button removed");
+assert(ui.includes("shortCat")&&ui.includes("tx-sub"),"short category");
+assert(css.includes("--app-h")&&css.includes("100lvh"),"ios height");
+assert(css.includes("touch-action:pan-y")&&css.includes("overflow-x:hidden"),"popup rigid");
+assert(app.includes("fixViewportHeight")&&app.includes("screen.height"),"viewport js");
+assert(st.includes("opts.immediate")&&st.includes(", 120)"),"fast save");
+assert(sy.includes("syncNowFast")&&sy.includes("hasPendingWrites"),"sync now fast");
+assert(idx.includes("viewport-fit=cover")&&idx.includes("black-translucent"),"meta");
+console.log("fixes tests pass");

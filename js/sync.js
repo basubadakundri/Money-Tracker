@@ -94,6 +94,19 @@ function consumeSnap(doc){
   else updateSyncBadge();
 }
 
+function syncNowFast(){
+  if(!currentUser || !db){ updateSyncBadge(); return Promise.resolve(false); }
+  clearTimeout(cloudSaveTimer);
+  syncStatus = "syncing"; updateSyncBadge();
+  if(!cloudReady) return fetchServerSnap(); // fetch first: never blind-push
+  // Ready: push local immediately (no debounce), then confirm from server.
+  var pushed = saveCloud({ immediate:true });
+  return fetchServerSnap().then(function(ok){
+    if(ok && pushed) { syncStatus = "synced"; lastSyncError = ""; updateSyncBadge(); }
+    return ok;
+  });
+}
+
 function fetchServerSnap(){
   if(!currentUser || !db) return Promise.resolve(false);
   backupLocal("before-sync-now");
@@ -144,6 +157,7 @@ function initAuth(){
 
       if (unsubSnapshot) unsubSnapshot();
       unsubSnapshot = db.collection("users").doc(user.uid).onSnapshot(function(doc){
+        if(doc && doc.metadata && doc.metadata.hasPendingWrites) return; // own write echo
         if(!$("#m").hidden){ queuedSnap = doc; return; }
         lastSyncError = "";
         consumeSnap(doc);

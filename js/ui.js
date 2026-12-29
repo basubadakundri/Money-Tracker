@@ -27,18 +27,19 @@ function gen(){
   return changed;
 }
 
+var SHORT_CAT={"Groceries and Daily Food":"Groceries","Dining and Orders":"Dining","Fuel and Travel":"Fuel","Family Support":"Family","Family and Gifts":"Gifts","Health and Fitness":"Health","Rent and Bills":"Rent & Bills"};
+function shortCat(c){ return SHORT_CAT[c]||c; }
 function txRow(x,act){
   var modeTag = x.mode ? ' · '+e(x.mode) : '';
   var actsHtml = act ? (
     '<div class="li-acts">'+
-      '<button type="button" class="ib" data-act="dup" data-id="'+x.id+'" aria-label="Repeat transaction" title="Repeat today">⧉</button>'+
       '<button type="button" class="ib edit-btn" data-act="edit" data-id="'+x.id+'" aria-label="Edit transaction">✎</button>'+
       '<button type="button" class="ib del-btn" data-act="del" data-id="'+x.id+'" aria-label="Delete transaction">✕</button>'+
     '</div>'
   ) : '';
   return '<div class="li" data-id="'+x.id+'">'+
     '<span class="ic '+x.type+'">'+icon(x.type,x.cat)+'</span>'+
-    '<div class="mt"><b>'+e(x.note||x.cat)+'</b><small>'+e(x.cat)+modeTag+' · '+fd(x.date)+(x.rid?' · repeats':'')+'</small></div>'+
+    '<div class="mt"><b>'+e(x.note||x.cat)+'</b><small class="tx-sub">'+e(shortCat(x.cat))+modeTag+' · '+fd(x.date)+(x.rid?' · repeats':'')+'</small></div>'+
     '<span class="am '+x.type+'">'+(x.type==="income"?"+":"−")+$m(x.amt)+'</span>'+
     actsHtml+
   '</div>';
