@@ -343,7 +343,7 @@ function vSe(){
       ? '<p class="mu">Offline mode — your changes are saved locally on this device and will sync once you are back online.</p>'
       : '<p class="err">Firebase is not configured yet.</p>';
   } else if (currentUser) {
-    var statusText = syncStatus === "synced" ? "Cloud synced ✓" : syncStatus === "syncing" ? "Syncing in progress…" : "Offline / Unreachable";
+    var statusText = syncStatus === "synced" ? "Cloud synced ✓" : syncStatus === "syncing" ? "Syncing in progress…" : syncStatus === "timeout" ? "Sync timed out — data is saved on this device" : "Offline / Unreachable";
     var dotClass = syncStatus === "synced" ? "on" : syncStatus === "syncing" ? "syncing" : "";
     authHtml = '<div class="user-card">'+
       (safePhoto(currentUser.photoURL) ? '<img src="'+safePhoto(currentUser.photoURL)+'" alt="">' : '<div class="ic income">👤</div>')+
