@@ -1,5 +1,5 @@
 // Money Tracker — state, normalize, local backup, cloud save guard.
-// Split from index.html (Step 1, ported to main); behavior unchanged. Load order: sync-core, state, ui, sync, app.
+// Split from index.html (Step 1); behavior unchanged. Load order: sync-core, state, ui, sync, app.
 // ==================== FIREBASE CONFIGURATION ====================
 const firebaseConfig = {
   apiKey: "AIzaSyCAeTJvQSeD69WsBPTgY5OawhwpOew-fIU",
@@ -39,14 +39,37 @@ try {
 // ==================== APP ENGINE ====================
 var KEY = "ledger.pro.v1";
 var CATS = {
-  expense: { Food:"🍽️", Fuel:"⛽", Transport:"🚗", Housing:"🏠", Family: "👨‍👩‍👧‍👦", Bills:"💡", Shopping:"🛍️", Fitness:"🏋️", Health:"💊", Donation: "🤲", Fun:"🎬", Travel:"✈️", Interest:"🏦", Other:"📦" },
+  expense: {
+    "Rent and Bills":"🏠",
+    "Home Essentials":"🧺",
+    "Groceries and Daily Food":"🛒",
+    "Family Support":"👨‍👩‍👧‍👦",
+    "Dining and Orders":"🍽️",
+    "Shopping":"🛍️",
+    "Fun and Trips":"✈️",
+    "Family and Gifts":"🎁",
+    "SIP & Market Investments":"📈",
+    "Health and Fitness":"🏋️",
+    "Fuel and Travel":"⛽",
+    "Charity and Aid":"🤲",
+    "Others":"📦"
+  },
   income: { Salary:"💼", Freelance:"💻", Investments:"📈", Gift:"🎁", Other:"💰" }
 };
+var LEGACY_ICONS = { Food:"🍽️", Fuel:"⛽", Transport:"🚗", Housing:"🏠", Family:"👨‍👩‍👧‍👦", Bills:"💡", Fitness:"🏋️", Health:"💊", Donation:"🤲", Fun:"🎬", Travel:"✈️", Interest:"🏦", Other:"📦" };
+var CHART_GROUPS = [
+  { key:"Needs", label:"Needs", color:"var(--ac)", cats:["Rent and Bills","Home Essentials","Groceries and Daily Food","Family Support","Health and Fitness"] },
+  { key:"Wants", label:"Wants", color:"var(--wa)", cats:["Dining and Orders","Shopping","Fun and Trips","Family and Gifts","Fuel and Travel","Others"] },
+  { key:"Investments", label:"Investments", color:"var(--in)", cats:["SIP & Market Investments"] },
+  { key:"Charity", label:"Charity", color:"#d946ef", cats:["Charity and Aid"] }
+];
+var CAT_GROUP_MAP = {};
+CHART_GROUPS.forEach(function(g){ g.cats.forEach(function(c){ CAT_GROUP_MAP[c] = g.key; }); });
 var MODES = ["UPI", "Card", "Cash", "Bank"];
 var COL = ["#5b45e0","#0f9d76","#e5484d","#f5a524","#0ea5e9","#d946ef","#84cc16","#f97316","#64748b"];
 var LOC = { INR:"en-IN", USD:"en-US", EUR:"de-DE", GBP:"en-GB" };
 
-var S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:"INR", theme:"", updatedAt:0, resetAt:0 };
+var S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:"INR", theme:"", style:"glass", updatedAt:0, resetAt:0 };
 
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY))); } catch(x){}
 
@@ -63,7 +86,7 @@ var fd = function(d){ return new Date(d+"T00:00:00").toLocaleDateString("en",{da
 var nf, V = { view:"overview", month:ym(new Date()), q:"", ft:"all", fc:"all", trendMode:"daily" };
 function mk(){ nf = new Intl.NumberFormat(LOC[S.cur]||"en-IN",{ style:"currency", currency:S.cur, minimumFractionDigits:0, maximumFractionDigits:2 }); }
 var $m = function(n){ return nf.format(n); };
-var icon = function(t,c){ return CATS[t][c]||"📦"; };
+var icon = function(t,c){ return (CATS[t] && CATS[t][c]) || LEGACY_ICONS[c] || "📦"; };
 
 var cloudSaveTimer = null;
 var lastPushedKey = "";
@@ -171,7 +194,8 @@ function normalize(raw){
     });
   });
 
-  var theme = ["light","dark","neon","amethyst","frost","ocean"].indexOf(raw.theme) > -1 ? raw.theme : "";
+  var theme = ["light","dark","frost","ocean"].indexOf(raw.theme) > -1 ? raw.theme : "";
+  var style = raw.style === "clay" ? "clay" : "glass";
   return {
     tx: tx,
     budgets: budgets,
@@ -180,6 +204,7 @@ function normalize(raw){
     debts: debts,
     cur: LOC[raw.cur] ? raw.cur : "INR",
     theme: theme,
+    style: style,
     updatedAt: Math.max(0, num(raw.updatedAt)),
     resetAt: Math.max(0, num(raw.resetAt))
   };
@@ -190,7 +215,7 @@ function stateKey(s){
     return (list||[]).map(function(x){ return JSON.stringify(x); }).sort().join("|");
   }
   var buds = Object.keys(s.budgets||{}).sort().map(function(k){ return k+":"+s.budgets[k]; }).join("|");
-  return [rows(s.tx), buds, rows(s.goals), rows(s.rules), rows(s.debts), s.cur, s.theme||"", s.resetAt||0].join("#");
+  return [rows(s.tx), buds, rows(s.goals), rows(s.rules), rows(s.debts), s.cur, s.theme||"", s.style||"glass", s.resetAt||0].join("#");
 }
 
 function dedupeKey(x){ return x && x.rid!=null && x.rid!=="" ? ("r:"+x.rid+":"+x.date) : ("i:"+(x?x.id:"")); }
@@ -328,6 +353,8 @@ function saveSettings(){
 function applyTheme(){
   if(S.theme) document.documentElement.setAttribute("data-theme",S.theme);
   else document.documentElement.removeAttribute("data-theme");
+  if(S.style && S.style !== "glass") document.documentElement.setAttribute("data-style", S.style);
+  else document.documentElement.removeAttribute("data-style");
   var meta = document.querySelector('meta[name="theme-color"]');
   if(meta){
     var bg = getComputedStyle(document.documentElement).getPropertyValue("--b0").trim();
@@ -350,3 +377,4 @@ function updateSyncBadge(){
     el.innerHTML = '<span class="sync-dot"></span> Offline';
   }
 }
+

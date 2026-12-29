@@ -1,4 +1,4 @@
-// Money Tracker — views, modals, Debts ledger UI, export.
+// Money Tracker — views, modals, gSelect, Debts ledger UI, export.
 var inM = function(m){ return S.tx.filter(function(x){ return x.date && x.date.slice(0,7)===m; }); };
 var sum = function(a,t){ return a.filter(function(x){ return x.type===t; }).reduce(function(s,x){ return s+x.amt; },0); };
 function spentBy(m){ var o={}; inM(m).forEach(function(x){ if(x.type==="expense") o[x.cat]=(o[x.cat]||0)+x.amt; }); return o; }
@@ -166,6 +166,47 @@ function vTrend(inc, ex){
   '</div>';
 }
 
+function vSplit(inc, ex, sp){
+  var totals = {};
+  CHART_GROUPS.forEach(function(g){ totals[g.key] = 0; });
+  Object.keys(sp).forEach(function(c){
+    var g = CAT_GROUP_MAP[c] || "Wants";
+    totals[g] += sp[c];
+  });
+  var items = CHART_GROUPS.map(function(g){
+    return { key:g.key, label:g.label, color:g.color, cats:g.cats, amt:totals[g.key] };
+  });
+  var bar = ex > 0
+    ? '<div class="split-bar" role="img" aria-label="Spending breakdown across Needs, Wants, Investments, and Charity">' +
+      items.filter(function(it){ return it.amt > 0; }).map(function(it){
+        var pct = it.amt / ex * 100;
+        return '<div class="split-seg" style="width:'+pct.toFixed(2)+'%;background:'+it.color+'" title="'+e(it.label)+': '+$m(it.amt)+' ('+Math.round(pct)+'%)"></div>';
+      }).join("") +
+      '</div>'
+    : '<div class="split-bar split-empty" aria-hidden="true"></div>';
+  var tiles = items.map(function(it){
+    var share = ex > 0 ? Math.round(it.amt / ex * 100) : 0;
+    var incPct = inc > 0 ? Math.round(it.amt / inc * 100) : 0;
+    var sub = ex > 0
+      ? (share + '% of spend' + (inc > 0 ? ' · ' + incPct + '% of income' : ''))
+      : '0% · No spend yet';
+    var tip = it.cats.length ? ' title="'+e(it.cats.join(", "))+'"' : '';
+    return '<div class="split-item" style="--gc:'+it.color+'"'+tip+'>'+
+      '<div class="split-top"><i style="background:'+it.color+'"></i><span>'+e(it.label)+'</span></div>'+
+      '<b>'+$m(it.amt)+'</b>'+
+      '<small>'+sub+'</small>'+
+    '</div>';
+  }).join("");
+  var headerRight = ex > 0
+    ? '<span class="split-cap">Total: <b>'+$m(ex)+'</b></span>'
+    : '<span class="split-cap">Preview</span>';
+  return '<div class="card split-card">'+
+    '<div class="split-head"><h2>Needs, Wants, Investments &amp; Charity</h2>'+headerRight+'</div>'+
+    bar+
+    '<div class="split-grid">'+tiles+'</div>'+
+  '</div>';
+}
+
 function vOv(){
   var a = inM(V.month), inc = sum(a,"income"), ex = sum(a,"expense"), sp = spentBy(V.month);
   var cs = Object.keys(sp).sort(function(x,y){ return sp[y]-sp[x]; });
@@ -195,7 +236,8 @@ function vOv(){
     ? 'Today '+$m(todaySpend)+' · Month '+$m(ex)+' of '+$m(cap)+' '+capLabel
     : 'Today '+$m(todaySpend)+' · Month spent '+$m(ex)+' · add income or a budget';
   var heroBar = cap>0 ? '<div class="hero-bar" role="progressbar" aria-valuenow="'+Math.min(100,lts.pct)+'" aria-valuemin="0" aria-valuemax="100" aria-label="'+lts.pct+'% of '+capLabel+' spent"><i style="width:'+Math.min(100,lts.pct)+'%'+(lts.over?';background:#fecaca':'')+'"></i></div><small class="hero-pace">'+lts.pct+'% spent'+(lts.over?' · over by '+$m(-lts.left):daysLeft>0?' · '+$m(lts.perDay)+'/day for '+daysLeft+' day'+(daysLeft>1?'s':'')+' left':'')+'</small>' : '';
-  return '<div class="hero"><small>Left to spend · '+ML(V.month)+'</small><div class="hb" data-n="'+lts.left+'">'+$m(lts.left)+'</div><small class="hero-sub">'+heroSub+'</small>'+heroBar+'<div class="hs"><div>Income<b data-n="'+inc+'">'+$m(inc)+'</b></div><div>Expenses<b data-n="'+ex+'">'+$m(ex)+'</b></div><div>Savings rate<b>'+rate+'%</b></div></div></div>'+insCard(inc,ex,sp,rate)+
+  return '<div class="hero"><small>Left to spend · '+ML(V.month)+'</small><div class="hb" data-n="'+lts.left+'">'+$m(lts.left)+'</div><small class="hero-sub">'+heroSub+'</small>'+heroBar+'<div class="hs"><div>Income<b data-n="'+inc+'">'+$m(inc)+'</b></div><div>Expenses<b data-n="'+ex+'">'+$m(ex)+'</b></div><div>Savings rate<b>'+rate+'%</b></div></div></div>'+
+  vSplit(inc, ex, sp)+
   '<div class="g2"><div class="card"><h2>Spending by category</h2>'+(ex?'<div class="dn"><svg viewBox="0 0 120 120"><g transform="rotate(-90 60 60)">'+segs+'</g><text x="60" y="58" text-anchor="middle">Spent</text><text x="60" y="70" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:10px">'+$m(ex)+'</text></svg><div>'+lg+'</div></div>':'<p class="empty">No expenses this month.</p>')+'</div>'+
   vTrend(inc, ex)+'</div>'+
   '<div class="g2"><div class="card"><h2>Budget watch</h2>'+(bl.length?bl.map(function(c){ return bRow(c,S.budgets[c],sp[c]||0); }).join(""):'<p class="empty">Set monthly limits in Budgets to see progress here.</p>')+'</div>'+
@@ -322,13 +364,17 @@ function vSe(){
   return '<div class="card"><h2>Account & Cloud Sync</h2>'+authHtml+'</div>'+
   '<div class="card"><h2>Preferences</h2>'+
     '<label>Currency<select id="cur">'+Object.keys(LOC).map(function(c){ return'<option'+(c===S.cur?" selected":"")+'>'+c+'</option>'; }).join("")+'</select></label>'+
+    '<label>Style'+
+      '<select id="style-select">'+
+        '<option value="glass"'+(S.style!=="clay"?" selected":"")+'>Glassmorphism</option>'+
+        '<option value="clay"'+(S.style==="clay"?" selected":"")+'>Claymorphism</option>'+
+      '</select>'+
+    '</label>'+
     '<label>Appearance / Theme'+
       '<select id="theme-select">'+
         '<option value=""'+(!S.theme?" selected":"")+'>Auto (System Default)</option>'+
         '<option value="light"'+(S.theme==="light"?" selected":"")+'>Light Liquid Glass</option>'+
         '<option value="dark"'+(S.theme==="dark"?" selected":"")+'>Dark Liquid Glass</option>'+
-        '<option value="neon"'+(S.theme==="neon"?" selected":"")+'>Neon Emerald</option>'+
-        '<option value="amethyst"'+(S.theme==="amethyst"?" selected":"")+'>Midnight Amethyst</option>'+
         '<option value="frost"'+(S.theme==="frost"?" selected":"")+'>Nordic Frost (Light)</option>'+
         '<option value="ocean"'+(S.theme==="ocean"?" selected":"")+'>Deep Ocean</option>'+
       '</select>'+
@@ -336,6 +382,8 @@ function vSe(){
   '</div>'+
   '<div class="card"><h2>Backup & Export</h2><p class="mu">Download a spreadsheet CSV or export a full JSON backup file.</p>'+exportReminderHtml()+'<div class="row wrap"><button class="chip" data-act="csv">⬇ Export CSV</button><button class="chip" data-act="export">Export JSON</button><button class="chip" data-act="import">Import JSON</button><button class="chip" data-act="restorebackup">Restore local backup</button><button class="chip dg" data-act="reset">Reset all data</button></div></div>';
 }
+
+
 // ==================== HELPERS & MODALS ====================
 function haptic(type){
   if(typeof navigator!=="undefined" && navigator.vibrate){
@@ -394,22 +442,6 @@ function post(){
   updateSyncBadge();
 }
 
-function insCard(inc,ex,sp,rate){
-  var o = [], pv = spentBy(addM(V.month,-1)), cs = Object.keys(sp).sort(function(a,b){ return sp[b]-sp[a]; });
-  if(cs.length) o.push(cs[0]+" is your biggest expense, "+Math.round(sp[cs[0]]/ex*100)+"% of what you spent.");
-  var m = null, mp = 0;
-  cs.forEach(function(c){ if(pv[c]>0){ var q = (sp[c]-pv[c])/pv[c]; if(q>.1 && q>mp){ mp=q; m=c; } } });
-  if(m) o.push("You spent "+Math.round(mp*100)+"% more on "+m+" than last month.");
-  var tl=0, ts=0, n=new Date();
-  Object.keys(S.budgets).forEach(function(c){ tl += S.budgets[c]; ts += sp[c]||0; });
-  if(tl && V.month===ym(n)){
-    var pj = ts/n.getDate()*new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
-    o.push(pj>tl ? "At this pace you’ll go over budget by "+$m(pj-tl)+"." : "At this pace you’ll finish "+$m(tl-pj)+" under budget.");
-  }
-  if(inc>0) o.push(rate<0 ? "You’ve spent more than you earned this month." : "You’re saving "+rate+"% of your income.");
-  return o.length ? '<div class="card"><h2>Insights</h2>'+o.slice(0,4).map(function(s){ return'<div class="ins"><span>💡</span><span>'+e(s)+'</span></div>'; }).join("")+'</div>' : "";
-}
-
 function render(){
   var T = { overview:"Overview", tx:"Activity", budgets:"Budgets", goals:"Goals", debts:"Debts", set:"Settings" };
   var mn = ["overview","tx","budgets"].indexOf(V.view) > -1;
@@ -447,6 +479,7 @@ function modal(t,body,ok,label){
   var f = $("#m input,#m textarea"); if(f) f.focus();
 }
 function closeM(){
+  closeGSelects();
   $("#m").hidden = true;
   var s = $("#m .sheet"); if(s) s.style.transform = "";
   $("#m").innerHTML = "";
@@ -456,9 +489,83 @@ function closeM(){
     consumeSnap(doc);
   }
 }
-function opts(t,sel){ return Object.keys(CATS[t]).map(function(c){ return'<option'+(c===sel?" selected":"")+'>'+c+'</option>'; }).join(""); }
-
 var MODE_ICONS = { UPI:"⚡", Card:"💳", Cash:"💵", Bank:"🏦" };
+function catItems(t, sel){
+  var list = Object.keys(CATS[t]);
+  if(sel && list.indexOf(sel)<0) list = list.concat([sel]);
+  return list.map(function(c){ return { val:c, label:c, ico:icon(t,c) }; });
+}
+function modeItems(){
+  return MODES.map(function(m){ return { val:m, label:m, ico:MODE_ICONS[m]||"💳" }; });
+}
+function gSelectBody(items, sel){
+  var cur = items.find(function(it){ return it.val===sel; }) || items[0] || { val:"", label:"", ico:"" };
+  return {
+    val: cur.val,
+    btnHtml: '<span class="gselect-val"><span class="gselect-ico">'+cur.ico+'</span><span class="gselect-txt">'+e(cur.label)+'</span></span><span class="gselect-chev" aria-hidden="true">▾</span>',
+    menuHtml: items.map(function(it){
+      var on = it.val === cur.val;
+      return '<button type="button" class="gselect-opt'+(on?" on":"")+'" role="option" aria-selected="'+on+'" data-act="gsopt" data-v="'+e(it.val)+'">'+
+        '<span class="gselect-ico">'+it.ico+'</span><span>'+e(it.label)+'</span>'+
+        (on?'<span class="gselect-chk" aria-hidden="true">✓</span>':'')+
+      '</button>';
+    }).join("")
+  };
+}
+function gSelect(pid, hid, label, items, sel){
+  var b = gSelectBody(items, sel);
+  return '<div class="field"><span class="field-lbl">'+e(label)+'</span>'+
+    '<div class="gselect" id="'+pid+'" data-label="'+e(label)+'">'+
+      '<input type="hidden" id="'+hid+'" value="'+e(b.val)+'">'+
+      '<button type="button" class="gselect-btn" data-act="gsbtn" aria-haspopup="listbox" aria-expanded="false">'+b.btnHtml+'</button>'+
+      '<div class="gselect-tpl" hidden>'+b.menuHtml+'</div>'+
+    '</div></div>';
+}
+function closeGSelects(){
+  var pop = $("#gpop");
+  if(pop){ pop.hidden = true; pop.innerHTML = ""; }
+  document.querySelectorAll(".gselect").forEach(function(gs){
+    var btn = gs.querySelector(".gselect-btn");
+    if(btn) btn.setAttribute("aria-expanded", "false");
+    gs.classList.remove("open");
+  });
+}
+function openGSelect(gs){
+  var tpl = gs && gs.querySelector(".gselect-tpl"), btn = gs && gs.querySelector(".gselect-btn"), pop = $("#gpop");
+  if(!tpl || !btn || !pop) return;
+  closeGSelects();
+  pop.innerHTML = '<div class="gselect-menu" role="listbox" aria-label="'+e(gs.dataset.label||"Select")+'" data-for="'+e(gs.id)+'">'+tpl.innerHTML+'</div>';
+  pop.hidden = false;
+  pop.style.position = "fixed";
+  pop.style.inset = "0";
+  pop.style.zIndex = "65";
+  gs.classList.add("open");
+  btn.setAttribute("aria-expanded", "true");
+  var menu = pop.querySelector(".gselect-menu"), r = btn.getBoundingClientRect();
+  menu.style.position = "fixed";
+  var vw = window.innerWidth, vh = window.innerHeight, pad = 14;
+  menu.style.maxHeight = (vh - pad * 2) + "px";
+  menu.style.minWidth = Math.min(Math.max(r.width, 165), vw - pad * 2) + "px";
+  var mr = menu.getBoundingClientRect();
+  var left = Math.max(pad, Math.min(vw - mr.width - pad, r.left));
+  var top;
+  if(r.bottom + 6 + mr.height <= vh - pad) top = r.bottom + 6;
+  else if(r.top - 6 - mr.height >= pad) top = r.top - 6 - mr.height;
+  else top = Math.max(pad, Math.round((vh - mr.height) / 2));
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+  var active = menu.querySelector(".gselect-opt.on");
+  if(active && menu.scrollHeight > menu.clientHeight) active.scrollIntoView({ block:"nearest" });
+}
+function updateGSelect(gs, items, sel){
+  if(!gs) return;
+  var b = gSelectBody(items, sel);
+  var hid = gs.querySelector('input[type="hidden"]'), btn = gs.querySelector(".gselect-btn"), tpl = gs.querySelector(".gselect-tpl");
+  if(hid) hid.value = b.val;
+  if(btn) btn.innerHTML = b.btnHtml;
+  if(tpl) tpl.innerHTML = b.menuHtml;
+}
+
 function quickModal(){
   var cats = SyncCore.frequentCats(S.tx, Object.keys(CATS.expense), 8);
   var last = S.tx.filter(function(x){ return x.type==="expense"; }).sort(function(a,b){ return b.date.localeCompare(a.date)||b.id-a.id; })[0];
@@ -488,8 +595,10 @@ function txModal(id){
     '<div class="seg"><button data-act="mtype" data-t="expense" aria-pressed="'+(x.type==="expense")+'">Expense</button><button data-act="mtype" data-t="income" aria-pressed="'+(x.type==="income")+'">Income</button></div>'+
     '<label>Amount<input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="'+(x.amt||"")+'"></label>'+
     '<div class="q-chips"><button type="button" class="q-chip" data-act="qamt" data-v="100">+100</button><button type="button" class="q-chip" data-act="qamt" data-v="500">+500</button><button type="button" class="q-chip" data-act="qamt" data-v="1000">+1,000</button><button type="button" class="q-chip" data-act="qamt" data-v="2000">+2,000</button></div>'+
-    '<div class="g2 keep2" style="margin:0;gap:10px"><label>Category<select id="mc">'+opts(x.type,x.cat)+'</select></label>'+
-    '<label>Mode<select id="mm">'+MODES.map(function(m){ return '<option'+(m===(x.mode||"UPI")?" selected":"")+'>'+m+'</option>'; }).join("")+'</select></label></div>'+
+    '<div class="g2 keep2 gselect-row" style="margin:0;gap:10px">'+
+      gSelect("cat-picker", "mc", "Category", catItems(x.type, x.cat), x.cat)+
+      gSelect("mode-picker", "mm", "Mode", modeItems(), x.mode||"UPI")+
+    '</div>'+
     '<label>Date<input id="fd" type="date" value="'+x.date+'"></label>'+
     '<label>Note<input id="fn" maxlength="60" placeholder="Optional description..." value="'+e(x.note||"")+'"></label>'+
     (id ? '' : '<label class="ck"><input type="checkbox" id="fr"> Repeat every month</label>')+
@@ -515,7 +624,7 @@ function txModal(id){
 }
 
 function limModal(c){
-  modal("Monthly limit for "+c,'<label>Limit (0 removes it)<input id="fl" type="number" min="0" step="1" value="'+(S.budgets[c]||"")+'"></label><p class="err" id="er"></p>',function(){
+  modal("Monthly limit for "+e(c),'<label>Limit (0 removes it)<input id="fl" type="number" min="0" step="1" value="'+(S.budgets[c]||"")+'"></label><p class="err" id="er"></p>',function(){
     var raw = $("#fl").value.trim(), v = parseFloat(raw);
     if(raw==="" || !isFinite(v) || v<0){ $("#er").textContent = "Enter a limit of 0 or more."; return false; }
     if(v>0) S.budgets[c] = Math.round(v*100)/100;
@@ -661,7 +770,7 @@ function exportCSV(){
   if(!S.tx.length){ toast("No transactions to export"); return; }
   var rows = ["Date,Type,Category,Mode,Amount,Note"];
   S.tx.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).forEach(function(x){
-    rows.push([x.date, x.type, '"'+x.cat+'"', '"'+(x.mode||"UPI")+'"', x.amt, '"'+(x.note||"").replace(/"/g,'""')+'"'].join(","));
+    rows.push([x.date, x.type, '"'+String(x.cat||"").replace(/"/g,'""')+'"', '"'+(x.mode||"UPI")+'"', x.amt, '"'+(x.note||"").replace(/"/g,'""')+'"'].join(","));
   });
   var blob = new Blob(["\uFEFF" + rows.join("\n")], { type:"text/csv;charset=utf-8;" });
   var a = document.createElement("a");

@@ -13,9 +13,9 @@ let cloudWrites = [];
 let backupWrites = [];
 
 const remoteState = {
-  tx: [{ id: 1, type: "expense", amt: 190, cat: "Food", mode: "UPI", note: "Test lunch", date: "2026-12-28" }],
+  tx: [{ id: 1, type: "expense", amt: 190, cat: "Dining and Orders", mode: "UPI", note: "Shashi foods", date: "2026-12-28" }],
   budgets: {}, goals: [], rules: [], debts: [],
-  cur: "INR", theme: "", updatedAt: 1000, resetAt: 0
+  cur: "INR", theme: "", style: "glass", updatedAt: 1000, resetAt: 0
 };
 
 const el = () => ({ innerHTML: "", hidden: true, style: {}, dataset: {}, setAttribute() {}, removeAttribute() {}, querySelector: () => null });
