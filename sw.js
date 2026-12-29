@@ -2,8 +2,8 @@
 // IMPORTANT: bump CACHE_NAME (and the ?v= on style.css in index.html) on every
 // code update. If sw.js itself does not change, browsers/iOS see no update and
 // the home-screen shortcut keeps running old cached code.
-const CACHE_NAME = "ledger-offline-v10-20261229";
-const APP_VERSION = "20261229-6";
+const CACHE_NAME = "ledger-offline-v24-20261229";
+const APP_VERSION = "20261229-24";
 
 const APP_SHELL = [
   "./",
@@ -22,7 +22,7 @@ const APP_SHELL = [
 ];
 
 const EXTERNAL_SHELL = [
-  "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap",
+  "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap",
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js",
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"

@@ -453,8 +453,21 @@ function render(){
     ? '<div><h1 style="margin:0;line-height:1.15">Money Tracker</h1><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span class="mu" style="font-size:0.84rem;font-weight:600;letter-spacing:0.02em">By Raj</span><span class="mu" style="opacity:0.4">•</span><small id="sync-indicator" class="mu" style="cursor:pointer" data-act="setview"></small></div></div>'
     : '<div><h1>'+T[V.view]+'</h1><small id="sync-indicator" class="mu" style="cursor:pointer" data-act="setview"></small></div>';
 
+  var isClay = S.style === "clay";
+  var isDark = S.theme ? (S.theme==="dark"||S.theme==="ocean") : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  var ovToggles = V.view === "overview"
+    ? '<div class="ov-toggles" aria-label="Appearance">'+
+        '<button type="button" class="ov-btn" data-act="styletoggle" aria-pressed="'+isClay+'" title="Switch between Glassmorphism and Claymorphism">'+(isClay?'Clay':'Glass')+'</button>'+
+        '<button type="button" class="ov-btn ov-btn-ic" data-act="themetoggle" aria-pressed="'+isDark+'" aria-label="'+(isDark?'Switch to light mode':'Switch to dark mode')+'" title="'+(isDark?'Light mode':'Dark mode')+'">'+(isDark?'\u2600':'\u263E')+'</button>'+
+      '</div>'
+    : '';
+
+  var headStart = V.view === "overview"
+    ? '<div class="ov-top-row">'+ titleHtml + ovToggles + '</div>'
+    : titleHtml;
+
   $("#main").innerHTML = '<header>'+
-    titleHtml +
+    headStart +
     '<div class="hr">'+
       (mn ? '<div class="mn"><button data-act="pm" aria-label="Previous month">‹</button><span>'+ML(V.month)+'</span><button data-act="nm" aria-label="Next month">›</button></div>'+(V.month!==ym(new Date())?'<button class="chip" data-act="today">Today</button>':'') : '')+
       (V.view==="debts" ? '<button class="btn" data-act="dnew">+ New</button>' : V.view==="goals" ? '<button class="btn" data-act="gnew">+ New goal</button>' : V.view==="set" ? '' : '<button class="btn" data-act="add">+ Add</button>')+
