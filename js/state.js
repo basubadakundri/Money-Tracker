@@ -69,7 +69,7 @@ var MODES = ["UPI", "Card", "Cash", "Bank"];
 var COL = ["#5b45e0","#0f9d76","#e5484d","#f5a524","#0ea5e9","#d946ef","#84cc16","#f97316","#64748b"];
 var LOC = { INR:"en-IN", USD:"en-US", EUR:"de-DE", GBP:"en-GB" };
 
-var S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:"INR", theme:"", style:"clay", updatedAt:0, resetAt:0 };
+var S = { tx:[], budgets:{}, goals:[], rules:[], debts:[], cur:"INR", theme:"", style:"glass", updatedAt:0, resetAt:0 };
 
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY))); } catch(x){}
 
@@ -196,7 +196,7 @@ function normalize(raw){
   });
 
   var theme = ["light","dark","frost","ocean"].indexOf(raw.theme) > -1 ? raw.theme : "";
-  var style = raw.style === "glass" ? "glass" : "clay";
+  var style = raw.style === "clay" ? "clay" : "glass";
   return {
     tx: tx,
     budgets: budgets,
@@ -216,7 +216,7 @@ function stateKey(s){
     return (list||[]).map(function(x){ return JSON.stringify(x); }).sort().join("|");
   }
   var buds = Object.keys(s.budgets||{}).sort().map(function(k){ return k+":"+s.budgets[k]; }).join("|");
-  return [rows(s.tx), buds, rows(s.goals), rows(s.rules), rows(s.debts), s.cur, s.theme||"", s.style||"clay", s.resetAt||0].join("#");
+  return [rows(s.tx), buds, rows(s.goals), rows(s.rules), rows(s.debts), s.cur, s.theme||"", s.style||"glass", s.resetAt||0].join("#");
 }
 
 function dedupeKey(x){ return x && x.rid!=null && x.rid!=="" ? ("r:"+x.rid+":"+x.date) : ("i:"+(x?x.id:"")); }
@@ -372,9 +372,6 @@ function updateSyncBadge(){
     el.innerHTML = '<span class="sync-dot"></span> Local only';
   } else if(syncStatus === "syncing"){
     el.innerHTML = '<span class="sync-dot syncing"></span> Syncing...';
-    if(typeof armSyncWatchdog === "function") armSyncWatchdog();
-  } else if(syncStatus === "timeout"){
-    el.innerHTML = '<span class="sync-dot"></span> Sync timed out · saved on this device';
   } else if(syncStatus === "synced"){
     el.innerHTML = '<span class="sync-dot on"></span> Cloud synced';
   } else {
