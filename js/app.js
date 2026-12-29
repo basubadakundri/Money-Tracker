@@ -52,10 +52,7 @@ document.addEventListener("click",function(ev){
     }, rw ? 220 : 0);
   }
   else if(a==="catchip"){ V.fc = el.dataset.c; render(); }
-  else if(a==="dup"){
-    var src = S.tx.find(function(x){ return x.id == id; });
-    if(src){ S.tx.push({ id:uid()+S.tx.length, type:src.type, amt:src.amt, cat:src.cat, mode:src.mode||"UPI", note:src.note||"", date:td() }); persist("Repeated for today"); }
-  }
+
   else if(a==="slice"){ V.view="tx"; V.ft="expense"; V.fc=el.dataset.c; V.q=""; render(); scrollMainToTop(); }
   else if(a==="trend"){ V.trendMode = el.dataset.m; render(); }
   else if(a==="delr"){ if(confirm("Stop recurring entry?")){ S.rules = S.rules.filter(function(r){ return r.id!=id; }); persist("Rule stopped"); } }
@@ -86,7 +83,7 @@ document.addEventListener("click",function(ev){
   else if(a==="syncnow"){
     haptic("light");
     toast("Syncing with cloud…");
-    fetchServerSnap();
+    syncNowFast();
   }
   else if(a==="restorebackup"){
     var backups = readBackups();
@@ -403,6 +400,20 @@ document.addEventListener("mousemove", function(ev){
   if(slideStart) moveSlide(ev.clientX, ev.clientY);
 });
 document.addEventListener("mouseup", endSlide);
+
+// iOS standalone: dvh/fill-available can report a viewport shorter than the
+// physical screen (black band below nav). Pin height to the real screen.
+function fixViewportHeight(){
+  try{
+    var standalone = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    var h = window.innerHeight;
+    if(standalone && window.screen && screen.height > h && window.innerWidth <= 820) h = screen.height;
+    if(h) document.documentElement.style.setProperty("--app-h", h + "px");
+  }catch(x){}
+}
+fixViewportHeight();
+window.addEventListener("resize", fixViewportHeight);
+window.addEventListener("orientationchange", function(){ setTimeout(fixViewportHeight, 60); });
 
 // App Startup
 S = normalize(S);

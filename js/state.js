@@ -215,15 +215,19 @@ function readBackups(){
   try { var b = JSON.parse(localStorage.getItem(BACKUP_KEY)); return Array.isArray(b) ? b : []; }
   catch(x){ return []; }
 }
+var lastBackupKey = "";
 function backupLocal(reason){
   try {
+    var quickKey = S.updatedAt + ":" + stateKey(S);
+    if(quickKey === lastBackupKey) return;
     var snap = normalize(S);
     if(isEmptyState(snap)) return; // never let an empty copy push out real backups
     var list = readBackups();
     var key = snap.updatedAt + ":" + stateKey(snap);
-    if(list.length && list[0].key === key) return;
+    if(list.length && list[0].key === key){ lastBackupKey = quickKey; return; }
     var rotated = SyncCore.rotateBackups(list, { at: Date.now(), reason: reason || "sync", key: key, state: snap }, 5);
     localStorage.setItem(BACKUP_KEY, JSON.stringify(rotated));
+    lastBackupKey = quickKey;
   } catch(x){}
 }
 
@@ -262,7 +266,7 @@ function saveCloud(opts){
   clearTimeout(cloudSaveTimer);
   var uidAtSave = currentUser.uid;
   var allowEmpty = !!opts.allowEmpty;
-  cloudSaveTimer = setTimeout(function(){
+  var sendNow = function(){
     if(!currentUser || currentUser.uid !== uidAtSave || !cloudReady) return;
     var payload = normalize(S);
     if(SyncCore.shouldBlockEmptyOverwrite(payload, knownRemote, allowEmpty)){
@@ -293,7 +297,9 @@ function saveCloud(opts){
       updateSyncBadge();
       if(V.view === "set") render();
     });
-  }, 400);
+  };
+  if(opts.immediate){ sendNow(); }
+  else cloudSaveTimer = setTimeout(sendNow, 120);
   return true;
 }
 
