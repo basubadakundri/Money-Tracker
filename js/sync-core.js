@@ -107,6 +107,56 @@
     return { left: left, months: months, perMonth: Math.ceil(left / months), done: false };
   }
 
+  function r2(n) { return Math.round((+n || 0) * 100) / 100; }
+
+  // Signed debt net: positive = Raj owes the person, negative = person owes Raj.
+  // moves[] is canonical; legacy kind/amt/paid are derived for old code/exports.
+  function debtMoveDelta(m) {
+    if (!m) return 0;
+    var amt = Math.abs(+m.amt || 0), intr = Math.max(0, +m.int || 0);
+    if (m.type === "borrow") return r2(amt);
+    if (m.type === "lend") return r2(-amt);
+    if (m.type === "repay") return r2(-Math.max(0, amt - intr));
+    if (m.type === "receive") return r2(Math.max(0, amt - intr));
+    return r2(+m.delta || 0); // opening / earlier / adjust keep stored sign
+  }
+  function debtNet(d) {
+    d = d || {};
+    if (Array.isArray(d.moves) && d.moves.length)
+      return r2(d.moves.reduce(function (t, m) { return t + debtMoveDelta(m); }, 0));
+    return r2((d.kind === "lent" ? -1 : 1) * ((+d.amt || 0) - (+d.paid || 0)));
+  }
+  function debtDerived(d) {
+    var moves = Array.isArray(d && d.moves) ? d.moves : [];
+    var net = debtNet(d), pos = 0, neg = 0;
+    moves.forEach(function (m) { var x = debtMoveDelta(m); if (x > 0) pos += x; else neg -= x; });
+    if (!moves.length) { if (net > 0) pos = net; else neg = -net; }
+    var settled = Math.min(pos, neg);
+    var amt = r2(Math.abs(net) + settled);
+    return { net: net, left: Math.abs(net), kind: net > 0 ? "owe" : net < 0 ? "lent" : (d && d.kind === "lent" ? "lent" : "owe"), amt: amt, paid: r2(amt - Math.abs(net)) };
+  }
+  function legacyDebtMoves(d) {
+    d = d || {};
+    var sign = d.kind === "lent" ? -1 : 1, moves = [], seq = 0;
+    function push(type, amt, date, note, intr, delta) {
+      amt = r2(Math.abs(+amt || 0)); if (!(amt > 0) && !(Math.abs(+delta || 0) > 0)) return;
+      moves.push({ id: "m" + (d.id != null ? d.id : "x") + "-" + (seq++), type: type, date: date || "", amt: amt, int: r2(Math.max(0, +intr || 0)), note: note || "", delta: delta != null ? r2(delta) : debtMoveDelta({ type: type, amt: amt, int: intr }) });
+    }
+    var adds = Array.isArray(d.adds) ? d.adds : [], pays = Array.isArray(d.pays) ? d.pays : [];
+    var sumAdds = adds.reduce(function (t, x) { return t + Math.abs(+x.amt || 0); }, 0);
+    var opening = r2((+d.amt || 0) - sumAdds);
+    if (opening > 0) push("opening", opening, d.date || "", d.note || "", 0, sign * opening);
+    adds.forEach(function (x) { push(sign > 0 ? "borrow" : "lend", x.amt, x.date, x.note, 0); });
+    var principal = pays.reduce(function (t, x) { return t + Math.max(0, (+x.amt || 0) - (+x.int || 0)); }, 0);
+    var earlier = r2((+d.paid || 0) - principal);
+    if (earlier > 0) push("earlier", earlier, "", "Before history tracking", 0, -sign * earlier);
+    pays.forEach(function (x) { push(sign > 0 ? "repay" : "receive", x.amt, x.date, x.note, x.int); });
+    var target = r2(sign * ((+d.amt || 0) - (+d.paid || 0)));
+    var got = r2(moves.reduce(function (t, m) { return t + debtMoveDelta(m); }, 0));
+    if (Math.abs(target - got) > 0.004) push("adjust", Math.abs(target - got), "", "Total edited", 0, target - got);
+    return moves;
+  }
+
   function initials(name) {
     var parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return "?";
@@ -126,6 +176,10 @@
     rotateBackups: rotateBackups,
     dailyBackupKey: dailyBackupKey,
     shouldDailyBackup: shouldDailyBackup,
-    exportReminderDue: exportReminderDue
+    exportReminderDue: exportReminderDue,
+    debtMoveDelta: debtMoveDelta,
+    debtNet: debtNet,
+    debtDerived: debtDerived,
+    legacyDebtMoves: legacyDebtMoves
   };
 });

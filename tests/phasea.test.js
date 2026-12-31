@@ -33,8 +33,8 @@ const s = ctx.normalize({
   goals:[{ id:1, name:"G", target:1000, saved:-50 }],
 });
 ok(s.tx.length===1 && s.tx[0].id===2, "normalize drops invalid date + negative amount");
-ok(s.debts[0].paid===100, "debt paid clamped to amount");
-ok(s.debts[0].due==="" && s.debts[0].pays[0].date==="", "invalid debt dates cleared, history kept");
+ok(ctx.debtNet(s.debts[0])===-50 && s.debts[0].kind==="lent", "debt overpaid flips net (not clamped)");
+ok(s.debts[0].due==="" && s.debts[0].moves.some(m=>m.date===""), "invalid debt dates cleared, history kept");
 ok(s.rules[0].day===31, "recurring day 31 preserved");
 ok(!s.budgets["Dining and Orders"] && s.budgets["Fuel and Travel"]===2000, "negative budget dropped");
 ok(s.goals[0].saved===0, "goal saved clamped >=0");
