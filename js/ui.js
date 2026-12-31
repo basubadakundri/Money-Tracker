@@ -391,6 +391,7 @@ function vSe(){
       '</select>'+
     '</label>'+
   '</div>'+
+  (typeof lockSettingsHtml==="function" ? lockSettingsHtml() : '')+
   '<div class="card"><h2>Backup & Export</h2><p class="mu">Download a spreadsheet CSV or export a full JSON backup file.</p>'+exportReminderHtml()+'<div class="row wrap"><button class="chip" data-act="csv">⬇ Export CSV</button><button class="chip" data-act="export">Export JSON</button><button class="chip" data-act="import">Import JSON</button><button class="chip" data-act="restorebackup">Restore local backup</button><button class="chip dg" data-act="reset">Reset all data</button></div></div>';
 }
 
