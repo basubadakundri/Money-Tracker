@@ -289,51 +289,61 @@ function vGo(){
   }).join("")+'</div>' : '<div class="card empty">Save for something specific, like an emergency fund or gadgets.<br><button class="btn" style="margin-top:12px" data-act="gnew">Create a goal</button></div>';
 }
 
-function rem(d){ return Math.max(0, d.amt - d.paid); }
+function rem(d){ return Math.abs(debtNet(d)); }
+function debtOwn(d){ var n=debtNet(d); return n>0 || (n===0 && d.kind!=="lent"); }
+function debtNetText(d){
+  var n=debtNet(d);
+  return n>0 ? "You owe "+$m(n) : n<0 ? e(d.who)+" owes you "+$m(-n) : "Settled";
+}
 function vDe(){
   var ds = S.debts, t = td(), ow = 0, lt = 0;
-  ds.forEach(function(d){ if(d.kind==="owe") ow += rem(d); else lt += rem(d); });
+  ds.forEach(function(d){ var n=debtNet(d); if(n>0) ow+=n; else lt+=-n; });
   var card = function(d){
-    if(!Array.isArray(d.pays)) d.pays = [];
-    var r = rem(d), pc = d.amt ? Math.min(100, d.paid/d.amt*100) : 0, ds2 = SyncCore.dueStatus(d.due, t, r), od = ds2==="overdue", own = d.kind==="owe";
+    syncDebt(d);
+    var n=debtNet(d), r=Math.abs(n), pc=d.amt?Math.min(100,d.paid/d.amt*100):0,
+        ds2=SyncCore.dueStatus(d.due,t,r), od=ds2==="overdue", own=debtOwn(d);
     return '<div class="wallet-card '+(own?"owe":"lent")+(od?' due-over':ds2==="soon"?' due-soon':'')+'" data-wid="'+d.id+'">'+
-      '<div class="wallet-card-header">'+
-        '<div class="wallet-chip-group">'+
-          '<div class="emv-chip" aria-hidden="true"></div>'+
-          '<svg class="nfc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 6a9 9 0 0 1 0 12"/><path d="M11 8a5 5 0 0 1 0 8"/><path d="M15 10a2 2 0 0 1 0 4"/></svg>'+
-          '<span class="avatar" aria-hidden="true">'+e(SyncCore.initials(d.who))+'</span><div><b>'+e(d.who)+'</b><small style="display:block;opacity:0.75;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em">'+(own?"Loan / Debt":"Money Lent")+'</small></div>'+
-        '</div>'+
-        '<div style="display:flex;align-items:center;gap:6px">'+
-          (r<=0?'<span class="bdg ok">Settled</span>':od?'<span class="bdg">Overdue</span>':ds2==="soon"?'<span class="bdg warn">Due soon</span>':"")+
-          '<button class="ib" data-act="dedit" data-id="'+d.id+'" aria-label="Edit" style="color:inherit">✎</button>'+
-          '<button class="ib" data-act="ddel" data-id="'+d.id+'" aria-label="Delete" style="color:inherit">✕</button>'+
-        '</div>'+
-      '</div>'+
-      '<div class="wallet-card-body">'+
-        '<div class="wallet-balance">'+$m(r)+' <small>left of '+$m(d.amt)+'</small></div>'+
-        '<div class="tr" style="background:rgba(255,255,255,0.18);margin:6px 0 2px">'+
-          '<div class="fl" style="width:'+pc+'%;background:'+(own?"linear-gradient(90deg, #60a5fa, #818cf8)":"linear-gradient(90deg, #34d399, #10b981)")+'"></div>'+
-        '</div>'+
-      '</div>'+
-      '<div class="wallet-card-footer">'+
-        '<div class="wallet-meta">'+
-          '<div><span>Rate</span><b>'+(d.rate?d.rate+'% APR':'0%')+'</b></div>'+
-          (d.emi?'<div><span>Monthly EMI</span><b>'+$m(d.emi)+'</b></div>':(d.due?'<div><span>Next Due</span><b>'+fd(d.due)+'</b></div>':''))+
-          '<div><span>History</span><b>'+((d.adds?d.adds.length:0)+d.pays.length)+' entries</b></div>'+
-          (d.note?'<div style="max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>Note</span><b>'+e(d.note)+'</b></div>':'')+
-        '</div>'+
-        '<div class="wallet-actions">'+
-          '<button class="chip" data-act="dhist" data-id="'+d.id+'">History</button>'+
-          '<button class="chip" data-act="dadd" data-id="'+d.id+'">+ Add amount</button>'+
-          (r>0?'<button class="chip" data-act="dpay" data-id="'+d.id+'">'+(own?"Record Payment":"Record Repayment")+'</button>':"")+
-        '</div>'+
-      '</div>'+
-    '</div>';
+      '<div class="wallet-card-header"><div class="wallet-chip-group">'+
+        '<div class="emv-chip" aria-hidden="true"></div>'+
+        '<svg class="nfc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 6a9 9 0 0 1 0 12"/><path d="M11 8a5 5 0 0 1 0 8"/><path d="M15 10a2 2 0 0 1 0 4"/></svg>'+
+        '<span class="avatar" aria-hidden="true">'+e(SyncCore.initials(d.who))+'</span><div><b>'+e(d.who)+'</b><small style="display:block;opacity:0.75;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em">'+(n>0?"You owe":n<0?"Owes you":"Settled")+'</small></div>'+
+      '</div><div style="display:flex;align-items:center;gap:6px">'+
+        (r<=0?'<span class="bdg ok">Settled</span>':od?'<span class="bdg">Overdue</span>':ds2==="soon"?'<span class="bdg warn">Due soon</span>':"")+
+        '<button class="ib" data-act="dedit" data-id="'+d.id+'" aria-label="Edit" style="color:inherit">✎</button>'+
+        '<button class="ib" data-act="ddel" data-id="'+d.id+'" aria-label="Delete" style="color:inherit">✕</button>'+
+      '</div></div>'+
+      '<div class="wallet-card-body"><div class="wallet-balance">'+$m(r)+' <small>'+(n>0?"you owe":n<0?"owes you":"settled")+' · net left of '+$m(d.amt)+'</small></div>'+
+        '<div class="tr" style="background:rgba(255,255,255,0.18);margin:6px 0 2px"><div class="fl" style="width:'+pc+'%;background:'+(own?"linear-gradient(90deg, #60a5fa, #818cf8)":"linear-gradient(90deg, #34d399, #10b981)")+'"></div></div></div>'+
+      '<div class="wallet-card-footer"><div class="wallet-meta">'+
+        '<div><span>Rate</span><b>'+(d.rate?d.rate+'% APR':'0%')+'</b></div>'+
+        (d.emi?'<div><span>Monthly EMI</span><b>'+$m(d.emi)+'</b></div>':(d.due?'<div><span>Next Due</span><b>'+fd(d.due)+'</b></div>':''))+
+        '<div><span>History</span><b>'+(d.moves?d.moves.length:0)+' entries</b></div>'+
+        (d.note?'<div style="max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>Note</span><b>'+e(d.note)+'</b></div>':'')+
+      '</div><div class="wallet-actions">'+
+        '<button class="chip" data-act="dhist" data-id="'+d.id+'">History</button>'+
+        '<button class="chip" data-act="dadd" data-id="'+d.id+'">+ Add amount</button>'+
+        (r>0?'<button class="chip" data-act="dpay" data-id="'+d.id+'">'+(n>0?"Record Payment":"Record Repayment")+'</button>':"")+
+      '</div></div></div>';
   };
-  var sec = function(k,h){ var a = ds.filter(function(d){ return d.kind===k; }).sort(function(x,y){ var rx=rem(x)>0?0:1, ry=rem(y)>0?0:1; return rx-ry || String(x.due||"9999").localeCompare(String(y.due||"9999")); }); return a.length ? '<h2>'+h+'</h2><div class="g3" style="margin-bottom:18px">'+a.map(card).join("")+'</div>' : ""; };
-
-  return '<div class="card"><div class="sm3"><div>You owe<b style="color:var(--ex)">'+$m(ow)+'</b></div><div>Owed to you<b style="color:var(--in)">'+$m(lt)+'</b></div><div>Net<b>'+$m(lt-ow)+'</b></div></div><p class="mu" style="margin:10px 0 0">Loans and lending are strictly tracked here, separate from ordinary expenses.</p></div>'+
-  (ds.length ? sec("owe","Loans and money you owe")+sec("lent","Money you lent") : '<div class="card empty">Track personal loans, udhaar or credit card balances.<br><button class="btn" style="margin-top:12px" data-act="dnew">Add your first entry</button></div>');
+  var f=V.debtFilter||"all";
+  var match=function(d){ return f==="all" || debtOwn(d)===(f==="owe"); };
+  var active=ds.filter(function(d){ return match(d)&&rem(d)>0; })
+    .sort(function(x,y){ return String(x.due||"9999").localeCompare(String(y.due||"9999")); });
+  var settled=ds.filter(function(d){ return match(d)&&rem(d)<=0; });
+  var shortCard=function(d){
+    return '<div class="debt-settled-row"><span class="avatar" aria-hidden="true">'+e(SyncCore.initials(d.who))+'</span><div class="mt"><b>'+e(d.who)+'</b><small>Settled</small></div>'+
+      '<button class="chip" data-act="dhist" data-id="'+d.id+'">History</button>'+
+      '<button class="chip" data-act="dadd" data-id="'+d.id+'">+ Add</button>'+
+      '<button class="ib" data-act="dedit" data-id="'+d.id+'" aria-label="Edit">✎</button>'+
+      '<button class="ib" data-act="ddel" data-id="'+d.id+'" aria-label="Delete">✕</button></div>';
+  };
+  var sumBtn=function(key,label,val,color){
+    return '<button type="button" class="debt-sum'+(f===key?" on":"")+'" data-act="dfilter" data-f="'+key+'" aria-pressed="'+(f===key)+'">'+label+'<b style="color:'+color+'">'+$m(val)+'</b><small>'+(f===key&&key!=="all"?"Tap again for all":key==="all"?"Show all":"Tap to filter")+'</small></button>';
+  };
+  return '<div class="card"><div class="sm3 debt-sums">'+sumBtn("owe","You owe",ow,"var(--ex)")+sumBtn("lent","Owed to you",lt,"var(--in)")+sumBtn("all","Net / All",lt-ow,"inherit")+'</div><p class="mu" style="margin:10px 0 0">One net balance per person. Tap You owe or Owed to you to filter.</p></div>'+
+  (!ds.length ? '<div class="card empty">Track personal loans, udhaar or credit card balances.<br><button class="btn" style="margin-top:12px" data-act="dnew">Add your first entry</button></div>' :
+   (active.length?'<div class="g3" style="margin-bottom:18px">'+active.map(card).join("")+'</div>':'<div class="card empty">Nothing active here.</div>')+
+   (settled.length?'<div class="card debt-settled"><button type="button" class="debt-settled-head" data-act="dsettled" aria-expanded="'+!!V.debtSettledOpen+'">Settled ('+settled.length+') <span>'+(V.debtSettledOpen?"▲":"▼")+'</span></button>'+(V.debtSettledOpen?settled.map(shortCard).join(""):"")+'</div>':""));
 }
 
 function vSe(){
@@ -681,104 +691,148 @@ function fundModal(id){
 }
 
 function debtModal(id){
-  var d = S.debts.find(function(x){ return x.id==id; }) || { kind:"owe" };
+  var existing = S.debts.find(function(x){ return x.id==id; });
+  var d = existing || { kind:"owe" };
+  if(existing) syncDebt(d);
+  var net = existing ? debtNet(d) : 0;
+  var kind = existing ? (net<0?"lent":"owe") : d.kind;
+  var amount = existing ? Math.abs(net) : (d.amt||"");
   modal(id?"Edit loan":"New loan or lending",
-    '<label>Type<select id="dk"><option value="owe"'+(d.kind==="owe"?" selected":"")+'>I owe (Loan, credit card)</option><option value="lent"'+(d.kind==="lent"?" selected":"")+'>I lent (Owed to me)</option></select></label><label>Person or lender<input id="dw" maxlength="40" placeholder="e.g. Home loan, Friend" value="'+e(d.who||"")+'"></label><label>Amount<input id="da" type="number" min="1" value="'+(d.amt||"")+'"></label><label>Interest rate, % a year (optional)<input id="dr" type="number" min="0" step="0.01" value="'+(d.rate||"")+'"></label><label>Term in months (optional)<input id="dt" type="number" min="1" value="'+(d.term||"")+'"></label><label>Next due date (optional)<input id="dd" type="date" value="'+(d.due||"")+'"></label><label>Note<input id="dn" maxlength="60" value="'+e(d.note||"")+'"></label><p class="err" id="er"></p>',
+    '<label>Type<select id="dk"><option value="owe"'+(kind==="owe"?" selected":"")+'>I owe (Loan, credit card)</option><option value="lent"'+(kind==="lent"?" selected":"")+'>Owed to me</option></select></label><label>Person or lender<input id="dw" maxlength="40" placeholder="e.g. Home loan, Friend" value="'+e(d.who||"")+'"></label><label>'+(id?"Net amount left":"Amount")+'<input id="da" type="number" min="0" step="0.01" value="'+amount+'"></label>'+(id?'<p class="mu" style="margin:-4px 0 8px">Changing type/amount adds an Adjustment in History. Old entries stay.</p>':'')+'<label>Interest rate, % a year (optional)<input id="dr" type="number" min="0" step="0.01" value="'+(d.rate||"")+'"></label><label>Term in months (optional)<input id="dt" type="number" min="1" value="'+(d.term||"")+'"></label><label>Next due date (optional)<input id="dd" type="date" value="'+(d.due||"")+'"></label><label>Note<input id="dn" maxlength="60" value="'+e(d.note||"")+'"></label><p class="err" id="er"></p>',
     function(){
-      var w = $("#dw").value.trim(), a = parseFloat($("#da").value), rt = parseFloat($("#dr").value)||0, n = parseInt($("#dt").value)||0;
-      if(!w || !(a>0) || !isFinite(a)){ $("#er").textContent = "Add a name and an amount above 0."; return false; }
-      if(rt<0 || n<0){ $("#er").textContent = "Rate and term cannot be negative."; return false; }
-      if($("#dd").value && !validDate($("#dd").value)){ $("#er").textContent = "Pick a valid due date."; return false; }
-      if(id && a < (d.paid||0)){ $("#er").textContent = "Amount cannot be less than already paid ("+$m(d.paid)+")."; return false; }
-      var r = rt/1200, emi = n ? Math.round((r?a*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):a/n)*100)/100 : 0;
-      var o = { kind:$("#dk").value, who:w, amt:a, rate:rt, term:n, emi:emi, due:$("#dd").value, note:$("#dn").value.trim() };
-      if(id) Object.assign(d,o);
-      else S.debts.push(Object.assign(o,{ id:uid(), paid:0, pays:[], adds:[] }));
+      var w=$("#dw").value.trim(), a=parseFloat($("#da").value), rt=parseFloat($("#dr").value)||0, n=parseInt($("#dt").value)||0;
+      if(!w || !isFinite(a) || a<0 || (!id && !(a>0))){ $("#er").textContent=id?"Add a name and a net amount of 0 or more.":"Add a name and an amount above 0."; return false; }
+      if(rt<0 || n<0){ $("#er").textContent="Rate and term cannot be negative."; return false; }
+      if($("#dd").value && !validDate($("#dd").value)){ $("#er").textContent="Pick a valid due date."; return false; }
+      a=Math.round(a*100)/100;
+      var targetNet = $("#dk").value==="lent" ? -a : a;
+      var r=rt/1200, emi=n?Math.round((r?a*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):a/n)*100)/100:0;
+      if(id){
+        d.who=w; d.rate=rt; d.term=n; d.emi=emi; d.due=$("#dd").value; d.note=$("#dn").value.trim();
+        var diff=Math.round((targetNet-debtNet(d))*100)/100;
+        if(Math.abs(diff)>0.004) d.moves.push({ id:"m"+uid(), type:"adjust", date:td(), amt:Math.abs(diff), int:0, note:"Balance edited", delta:diff });
+        syncDebt(d);
+      } else {
+        var nd={ id:uid(), kind:$("#dk").value, who:w, amt:a, rate:rt, term:n, emi:emi, due:$("#dd").value, note:$("#dn").value.trim(), paid:0, pays:[], adds:[],
+          moves:[{ id:"m"+uid(), type:"opening", date:td(), amt:a, int:0, note:$("#dn").value.trim(), delta:targetNet }] };
+        syncDebt(nd); S.debts.push(nd);
+      }
       persist();
     }
   );
 }
 
 function payModal(id){
-  var d = S.debts.find(function(x){ return x.id==id; }), own = d.kind==="owe", r = rem(d), ii = own && d.rate ? Math.round(r*d.rate/1200*100)/100 : 0;
+  var d=S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  syncDebt(d);
+  var net=debtNet(d), own=net>0, r=Math.abs(net), ii=own&&d.rate?Math.round(r*d.rate/1200*100)/100:0;
   modal(own?"Record payment":"Record repayment",
-    '<label>Amount '+(own?"paid":"received")+'<input id="pa" type="number" min="0" step="0.01" value="'+(d.emi?Math.min(d.emi,Math.round((r+ii)*100)/100):"")+'"></label>'+(own?'<label>Of which interest<input id="pi" type="number" min="0" step="0.01" value="'+ii+'"></label>':'')+'<label>Date<input id="pd" type="date" value="'+td()+'"></label><p class="err" id="er"></p>',
+    '<p class="mu" style="margin:0 0 10px">'+debtNetText(d)+'.</p>'+
+    '<label>Amount '+(own?"paid":"received")+'<input id="pa" type="number" min="0" step="0.01" value="'+(own&&d.emi?Math.min(d.emi,Math.round((r+ii)*100)/100):"")+'"></label>'+
+    (own?'<label>Of which interest<input id="pi" type="number" min="0" step="0.01" value="'+ii+'"></label>':'')+
+    '<label>Date<input id="pd" type="date" value="'+td()+'"></label><label>Note (optional)<input id="pn" maxlength="60" placeholder="e.g. UPI"></label><p class="err" id="er"></p>',
     function(){
-      var a = parseFloat($("#pa").value), i = own ? (parseFloat($("#pi").value)||0) : 0, dt = $("#pd").value;
-      if(!(a>0) || !isFinite(a) || i<0 || i>a || !validDate(dt)){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
-      d.paid = Math.min(d.amt, d.paid + a - i);
-      d.pays.push({ date:dt, amt:a, int:i });
+      var a=parseFloat($("#pa").value), i=own?(parseFloat($("#pi").value)||0):0, dt=$("#pd").value;
+      if(!(a>0)||!isFinite(a)||i<0||i>a||!validDate(dt)){ $("#er").textContent="Enter an amount above 0 and a valid date."; return false; }
+      a=Math.round(a*100)/100; i=Math.round(i*100)/100;
+      d.moves.push({ id:"m"+uid(), type:own?"repay":"receive", date:dt, amt:a, int:i, note:$("#pn").value.trim(), delta:0 });
+      syncDebt(d);
       if(i>0) S.tx.push({ id:uid(), type:"expense", cat:"Interest", amt:i, date:dt, note:"Interest · "+d.who });
-      if(d.emi && d.due && rem(d)>0){ var nm = addM(d.due.slice(0,7),1), ld = new Date(+nm.slice(0,4), +nm.slice(5,7), 0).getDate(); d.due = nm + "-" + p(Math.min(+d.due.slice(8), ld)); }
-      var sd = rem(d) <= 0;
-      persist(sd ? "Fully settled 🎉" : "Payment recorded");
+      if(own&&d.emi&&d.due&&debtNet(d)>0){ var nm=addM(d.due.slice(0,7),1), ld=new Date(+nm.slice(0,4),+nm.slice(5,7),0).getDate(); d.due=nm+"-"+p(Math.min(+d.due.slice(8),ld)); }
+      var sd=debtNet(d)===0;
+      persist(sd?"Fully settled 🎉":"Payment recorded — "+debtNetText(d));
       if(sd) confetti();
     }
   );
 }
 
 function topupModal(id){
-  var d = S.debts.find(function(x){ return x.id==id; }); if(!d) return;
-  var own = d.kind==="owe";
-  modal("Add amount \u2014 "+e(d.who),
-    '<p class="mu" style="margin:0 0 10px">'+(own?"Borrowing more from ":"Lending more to ")+e(d.who)+'. Current left: <b>'+$m(rem(d))+'</b> of '+$m(d.amt)+'.</p>'+
-    '<label>Amount to add<input id="ta" type="number" min="1" step="0.01" placeholder="e.g. 500"></label>'+
+  var d=S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  syncDebt(d);
+  var net=debtNet(d);
+  modal("Add amount — "+e(d.who),
+    '<p class="mu" style="margin:0 0 10px">Now: <b>'+debtNetText(d)+'</b>. Add money either way — net updates automatically.</p>'+
+    '<label>Who took the money?<select id="tdir"><option value="borrow"'+(net>=0?" selected":"")+'>I took from '+e(d.who)+'</option><option value="lend"'+(net<0?" selected":"")+'>'+e(d.who)+' took from me</option></select></label>'+
+    '<label>Amount<input id="ta" type="number" min="1" step="0.01" placeholder="e.g. 500"></label>'+
     '<label>Date<input id="td2" type="date" value="'+td()+'"></label>'+
     '<label>Note (optional)<input id="tn" maxlength="60" placeholder="e.g. For groceries"></label><p class="err" id="er"></p>',
     function(){
-      var a = parseFloat($("#ta").value), dt = $("#td2").value;
-      if(!(a>0) || !isFinite(a) || !validDate(dt)){ $("#er").textContent = "Enter an amount above 0 and a valid date."; return false; }
-      a = Math.round(a*100)/100;
-      if(!Array.isArray(d.adds)) d.adds = [];
-      d.amt = Math.round((d.amt + a)*100)/100;
-      d.adds.push({ date:dt, amt:a, note:$("#tn").value.trim() });
-      if(d.emi && d.term){ var r2 = d.rate/1200, bal = rem(d); d.emi = Math.round((r2?bal*r2*Math.pow(1+r2,d.term)/(Math.pow(1+r2,d.term)-1):bal/d.term)*100)/100; }
-      persist("Amount added \u2014 now "+$m(rem(d))+" left");
+      var a=parseFloat($("#ta").value), dt=$("#td2").value;
+      if(!(a>0)||!isFinite(a)||!validDate(dt)){ $("#er").textContent="Enter an amount above 0 and a valid date."; return false; }
+      a=Math.round(a*100)/100;
+      d.moves.push({ id:"m"+uid(), type:$("#tdir").value, date:dt, amt:a, int:0, note:$("#tn").value.trim(), delta:0 });
+      syncDebt(d);
+      if(d.emi&&d.term&&debtNet(d)>0){ var r2=d.rate/1200, bal=debtNet(d); d.emi=Math.round((r2?bal*r2*Math.pow(1+r2,d.term)/(Math.pow(1+r2,d.term)-1):bal/d.term)*100)/100; }
+      persist("Amount added — "+debtNetText(d));
     }, "Add amount");
 }
 
+function debtMoveLabel(d,m){
+  if(m.type==="borrow") return "I took";
+  if(m.type==="lend") return d.who+" took";
+  if(m.type==="repay") return "I paid back";
+  if(m.type==="receive") return d.who+" paid back";
+  if(m.type==="opening") return SyncCore.debtMoveDelta(m)>=0?"Borrowed":"Lent";
+  if(m.type==="earlier") return SyncCore.debtMoveDelta(m)>=0?"Earlier received":"Earlier repaid";
+  return "Adjustment";
+}
 function debtLedger(d){
-  var own = d.kind==="owe", adds = Array.isArray(d.adds)?d.adds:[], pays = Array.isArray(d.pays)?d.pays:[];
-  var r2 = function(n){ return Math.round(n*100)/100; };
-  var sumAdds = r2(adds.reduce(function(t,x){ return t+(+x.amt||0); },0));
-  var opening = r2((+d.amt||0) - sumAdds);
-  var rows = [], seq = 0;
-  if(opening > 0) rows.push({ date:(typeof d.date==="string"?d.date:""), label:own?"Borrowed":"Lent", note:d.note||"", delta:opening, seq:seq++ });
-  var principal = r2(pays.reduce(function(t,x){ return t+Math.max(0,(+x.amt||0)-(+x.int||0)); },0));
-  var earlier = r2((+d.paid||0) - principal);
-  if(earlier > 0) rows.push({ date:"", label:own?"Earlier repaid":"Earlier received", note:"Before history tracking", delta:-earlier, seq:seq++ });
-  adds.forEach(function(x){ if(+x.amt>0) rows.push({ date:x.date||"", label:own?"Borrowed more":"Lent more", note:x.note||"", delta:r2(+x.amt), seq:seq++ }); });
-  pays.forEach(function(x){
-    var pr = r2(Math.max(0,(+x.amt||0)-(+x.int||0)));
-    if(pr>0 || +x.amt>0) rows.push({ date:x.date||"", label:own?"Repaid":"Received back", note:(x.note||"")+(+x.int>0?((x.note?" · ":"")+"incl. interest"):""), delta:-pr, seq:seq++ });
+  syncDebt(d);
+  var rows=(d.moves||[]).map(function(m,i){
+    return { id:m.id, type:m.type, date:m.date||"", label:debtMoveLabel(d,m),
+      note:(m.note||"")+(+m.int>0?((m.note?" · ":"")+"incl. interest "+$m(m.int)):""),
+      delta:SyncCore.debtMoveDelta(m), seq:i };
   });
   rows.sort(function(a,b){
-    if(!a.date && !b.date) return a.seq-b.seq;
+    if(!a.date&&!b.date) return a.seq-b.seq;
     if(!a.date) return -1;
     if(!b.date) return 1;
     return a.date<b.date?-1:a.date>b.date?1:a.seq-b.seq;
   });
-  var bal = 0;
-  rows.forEach(function(x){ bal = r2(bal + x.delta); x.balance = bal; });
-  var target = rem(d), diff = r2(target - bal);
-  if(Math.abs(diff) > 0.004){
-    rows.push({ date:"", label:"Adjustment", note:"Total edited", delta:diff, balance:target, seq:seq++ });
-  }
+  var bal=0;
+  rows.forEach(function(x){ bal=Math.round((bal+x.delta)*100)/100; x.balance=bal; });
   return rows;
 }
-
+function debtBalanceText(d,bal){
+  return bal>0?"You owe "+$m(bal):bal<0?e(d.who)+" owes you "+$m(-bal):"Settled";
+}
 function historyModal(id){
-  var d = S.debts.find(function(x){ return x.id==id; }); if(!d) return;
-  var own = d.kind==="owe", r = rem(d), rows = debtLedger(d);
-  var fdate = function(x){ return x ? new Date(x+"T00:00:00").toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"}) : "—"; };
-  var body = '<p class="mu" style="margin:0 0 10px">'+(own?"You owe ":"Owed to you by ")+e(d.who)+' · <b>'+$m(r)+' left</b> of '+$m(d.amt)+(r<=0?' · Settled ✓':'')+'</p>'+
-    (rows.length ? '<div class="ledger">'+rows.map(function(x){
+  var d=S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  syncDebt(d);
+  var rows=debtLedger(d);
+  var fdate=function(x){ return x?new Date(x+"T00:00:00").toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"}):"—"; };
+  var body='<p class="mu" style="margin:0 0 10px">Net: <b>'+debtNetText(d)+'</b>'+(debtNet(d)===0?' ✓':'')+'<br><small>+ increases what you owe - decreases it. Tap ✎ to edit/delete any record.</small></p>'+
+    (rows.length?'<div class="ledger">'+rows.map(function(x){
       return '<div class="ledger-row"><div class="ledger-main"><b>'+e(x.label)+'</b><small>'+fdate(x.date)+(x.note?' · '+e(x.note):'')+'</small></div>'+
-        '<div class="ledger-amt '+((x.delta>=0)===own?"plus":"minus")+'">'+(x.delta>=0?"+":"-")+$m(Math.abs(x.delta))+'<small>Left '+$m(x.balance)+'</small></div></div>';
-    }).join("")+'</div>' : '<p class="mu">No history yet.</p>');
+        '<div class="ledger-amt '+(x.delta>=0?"plus":"minus")+'">'+(x.delta>=0?"+":"-")+$m(Math.abs(x.delta))+'<small>'+debtBalanceText(d,x.balance)+'</small></div>'+
+        '<button type="button" class="ib ledger-edit" data-act="dmoveedit" data-id="'+d.id+'" data-mid="'+e(x.id)+'" aria-label="Edit record">✎</button></div>';
+    }).join("")+'</div>':'<p class="mu">No history yet.</p>');
   haptic("medium");
-  $("#m").innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="History — '+e(d.who)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>History — '+e(d.who)+'</h2>'+body+'<div class="row"><button class="btn" data-act="close">Close</button></div></div>';
-  $("#m").hidden = false;
+  $("#m").innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="History — '+e(d.who)+'"><div class="sheet-handle" aria-hidden="true"></div><h2>History — '+e(d.who)+'</h2>'+body+'<div class="row"><button class="btn" data-act="close">Close</button></div></div>';
+  $("#m").hidden=false;
+}
+function debtMoveModal(id,mid){
+  var d=S.debts.find(function(x){ return x.id==id; }); if(!d) return;
+  syncDebt(d);
+  var m=(d.moves||[]).find(function(x){ return String(x.id)===String(mid); }); if(!m) return;
+  var isPay=m.type==="repay"||m.type==="receive";
+  modal("Edit record — "+e(debtMoveLabel(d,m)),
+    '<label>Amount<input id="ma" type="number" min="0.01" step="0.01" value="'+m.amt+'"></label>'+
+    (m.type==="repay"?'<label>Of which interest<input id="mi" type="number" min="0" step="0.01" value="'+(m.int||0)+'"></label>':'')+
+    '<label>Date<input id="md" type="date" value="'+(m.date||td())+'"></label>'+
+    '<label>Note<input id="mn" maxlength="60" value="'+e(m.note||"")+'"></label>'+
+    '<div class="row"><button type="button" class="chip dg" data-act="dmovedel" data-id="'+d.id+'" data-mid="'+e(m.id)+'">Delete record</button></div><p class="err" id="er"></p>',
+    function(){
+      var a=parseFloat($("#ma").value), dt=$("#md").value;
+      var intr=m.type==="repay"?(parseFloat($("#mi").value)||0):0;
+      if(!(a>0)||!isFinite(a)||intr<0||intr>a||!validDate(dt)){ $("#er").textContent="Enter an amount above 0 and a valid date."; return false; }
+      m.amt=Math.round(a*100)/100; m.int=Math.round(intr*100)/100; m.date=dt; m.note=$("#mn").value.trim();
+      if(m.type==="opening"||m.type==="earlier"||m.type==="adjust")
+        m.delta=(SyncCore.debtMoveDelta(m)<0?-1:1)*m.amt;
+      syncDebt(d);
+      persist("Record updated — "+debtNetText(d));
+      setTimeout(function(){ historyModal(d.id); },0);
+    }, "Save record");
 }
 
 function exportCSV(){

@@ -83,7 +83,7 @@ var addM = function(m,n){ var a=m.split("-"); return ym(new Date(+a[0],+a[1]-1+n
 var ML = function(m,s){ var a=m.split("-"); return new Date(+a[0],+a[1]-1,1).toLocaleString("en",s?{month:"short"}:{month:"long",year:"numeric"}); };
 var fd = function(d){ return new Date(d+"T00:00:00").toLocaleDateString("en",{day:"numeric",month:"short"}); };
 
-var nf, V = { view:"overview", month:ym(new Date()), q:"", ft:"all", fc:"all", trendMode:"daily" };
+var nf, V = { view:"overview", month:ym(new Date()), q:"", ft:"all", fc:"all", trendMode:"daily", debtFilter:"all", debtSettledOpen:false };
 function mk(){ nf = new Intl.NumberFormat(LOC[S.cur]||"en-IN",{ style:"currency", currency:S.cur, minimumFractionDigits:0, maximumFractionDigits:2 }); }
 var $m = function(n){ return nf.format(n); };
 var curSym = function(){ try{ var p=nf.formatToParts(0).find(function(x){return x.type==="currency";}); return p?p.value:S.cur; }catch(e){ return S.cur; } };
@@ -104,6 +104,24 @@ function validDate(s){
   return d <= new Date(y, m, 0).getDate();
 }
 function cleanStr(v, max){ return String(v==null ? "" : v).slice(0, max); }
+
+// Derive legacy kind/amt/paid/adds/pays from canonical signed moves[].
+function syncDebt(d){
+  if(!d) return d;
+  if(!Array.isArray(d.moves) || !d.moves.length) d.moves = SyncCore.legacyDebtMoves(d);
+  d.moves.forEach(function(m){ m.delta = SyncCore.debtMoveDelta(m); });
+  var der = SyncCore.debtDerived(d);
+  d.kind = der.kind; d.amt = der.amt; d.paid = der.paid;
+  var sign = der.kind==="lent" ? -1 : 1;
+  d.adds = []; d.pays = [];
+  d.moves.forEach(function(m){
+    var delta = SyncCore.debtMoveDelta(m);
+    if(delta * sign > 0) d.adds.push({ date:m.date||"", amt:Math.abs(delta), note:m.note||"" });
+    else if(delta * sign < 0) d.pays.push({ date:m.date||"", amt:Math.abs(delta)+(m.type==="repay"?Math.max(0,+m.int||0):0), int:m.type==="repay"?Math.max(0,+m.int||0):0, note:m.note||"" });
+  });
+  return d;
+}
+function debtNet(d){ return SyncCore.debtNet(d); }
 
 function normalize(raw){
   raw = raw || {};
@@ -168,18 +186,18 @@ function normalize(raw){
     if(!d) return;
     var who = cleanStr(d.who||"", 40).trim();
     var amt = num(d.amt);
-    if(!who || !(amt>0)) return;
+    if(!who || (!(amt>0) && !(Array.isArray(d.moves) && d.moves.length))) return;
     var pays = [];
     (Array.isArray(d.pays) ? d.pays : []).forEach(function(p){
       if(!p || !(num(p.amt)>0) || typeof p.date!=="string") return;
-      pays.push({ date: validDate(p.date.slice(0,10)) ? p.date.slice(0,10) : "", amt: num(p.amt), int: Math.max(0, num(p.int)) });
+      pays.push({ date: validDate(p.date.slice(0,10)) ? p.date.slice(0,10) : "", amt: num(p.amt), int: Math.max(0, num(p.int)), note: cleanStr(p.note||"", 60) });
     });
     var adds = [];
     (Array.isArray(d.adds) ? d.adds : []).forEach(function(p){
       if(!p || !(num(p.amt)>0) || typeof p.date!=="string") return;
       adds.push({ date: validDate(p.date.slice(0,10)) ? p.date.slice(0,10) : "", amt: num(p.amt), note: cleanStr(p.note||"", 60) });
     });
-    debts.push({
+    var base = {
       id: d.id!=null ? d.id : uid(),
       kind: d.kind==="lent" ? "lent" : "owe",
       who: who,
@@ -188,11 +206,38 @@ function normalize(raw){
       term: Math.max(0, parseInt(d.term,10)||0),
       emi: Math.max(0, num(d.emi)),
       due: validDate(d.due) ? d.due : "",
+      date: validDate(d.date) ? d.date : "",
       note: cleanStr(d.note||"", 60),
-      paid: Math.min(amt, Math.max(0, num(d.paid))),
+      paid: Math.max(0, num(d.paid)),
       pays: pays,
       adds: adds
+    };
+    var moves = [];
+    (Array.isArray(d.moves) ? d.moves : []).forEach(function(m, i){
+      if(!m) return;
+      var type = ["borrow","lend","repay","receive","opening","earlier","adjust"].indexOf(m.type) > -1 ? m.type : "";
+      if(!type) return;
+      var mAmt = Math.abs(num(m.amt));
+      var delta = num(m.delta);
+      if(!(mAmt>0) && Math.abs(delta)>0) mAmt = Math.abs(delta);
+      if(!(mAmt>0)) return;
+      var row = {
+        id: m.id!=null && m.id!=="" ? String(m.id) : "m"+base.id+"-"+i,
+        type: type,
+        date: typeof m.date==="string" && validDate(m.date.slice(0,10)) ? m.date.slice(0,10) : "",
+        amt: Math.round(mAmt*100)/100,
+        int: Math.max(0, num(m.int)),
+        note: cleanStr(m.note||"", 60),
+        delta: 0
+      };
+      row.delta = (type==="opening"||type==="earlier"||type==="adjust")
+        ? Math.round((delta || (base.kind==="lent" ? -row.amt : row.amt))*100)/100
+        : SyncCore.debtMoveDelta(row);
+      moves.push(row);
     });
+    base.moves = moves.length ? moves : SyncCore.legacyDebtMoves(base);
+    syncDebt(base);
+    debts.push(base);
   });
 
   var theme = ["light","dark","frost","ocean"].indexOf(raw.theme) > -1 ? raw.theme : "";
