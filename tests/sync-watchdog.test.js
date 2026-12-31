@@ -13,6 +13,6 @@ assert(!/runSyncWatchdog[\s\S]*?saveCloud/.test(sy.split("function syncNowFast")
 assert(sy.includes('syncStatus = "timeout"'),"timeout status instead of endless syncing");
 assert(st.includes("Sync timed out · saved on this device"),"badge timeout text");
 assert(ui.includes("Sync timed out — data is saved on this device"),"settings timeout text");
-assert(idx.includes("20261231-1")&&sw.includes("ledger-offline-v51-20261231"),"SW/version bumped");
+assert(idx.includes("20261231-2")&&sw.includes("ledger-offline-v52-20261231"),"SW/version bumped");
 assert(!sy.includes("[DEV]")&&!sy.includes("dev-seed")&&!sy.includes("ledger.dev"),"no dummy/DEV in prod sync");
 console.log("sync-watchdog tests pass");
